@@ -433,7 +433,7 @@ type GetLastMileRequest struct {
 	// WaybillNumbers 运单号集合,以英文逗号隔开
 	// Required: true.
 	// Constraint: 最大支持20个
-	WaybillNumbers *string `json:"waybill_numbers,omitempty"`
+	WaybillNumbers []string `json:"waybill_numbers,omitempty"`
 }
 
 // GetLastMileResponse is the response payload for Direct.GetLastMile.
@@ -446,7 +446,12 @@ type GetLastMileResponse struct {
 // GetLastMileResult is the result model for Direct.GetLastMile.
 type GetLastMileResult struct {
 	// Carriers 末端派送商信息集合
-	Carriers []string `json:"Carriers,omitempty"`
+	// Required: true.
+	Carriers []GetLastMileResultCarriersItem `json:"carriers,omitempty"`
+}
+
+// GetLastMileResultCarriersItem is a model for Direct.GetLastMile.
+type GetLastMileResultCarriersItem struct {
 	// LastMileCode 末端派送商代码
 	LastMileCode *string `json:"last_mile_code,omitempty"`
 	// LastMileName 末端派送商名称
@@ -458,8 +463,7 @@ type GetLastMileResult struct {
 	// TrackingNumber 末端派送商单号
 	TrackingNumber *string `json:"tracking_number,omitempty"`
 	// WaybillNumber 运单号
-	// Required: true.
-	WaybillNumber string `json:"waybill_number,omitempty"`
+	WaybillNumber *string `json:"waybill_number,omitempty"`
 }
 
 // GetOrderInfoRequest holds the query parameters for Direct.GetOrderInfo.
@@ -499,7 +503,7 @@ type GetOrderInfoResult struct {
 	// Sender 订单发件人
 	Sender *GetOrderInfoResultSender `json:"sender,omitempty"`
 	// SensitiveType 特殊货品类型
-	SensitiveType *string `json:"sensitive_type,omitempty"`
+	SensitiveType *FlexString `json:"sensitive_type,omitempty"`
 	// SizeUnit 包裹尺寸单位 只会返回CM
 	SizeUnit *string `json:"size_unit,omitempty"`
 	// SourceCode 订单来源代码，只有ERP或者平台客户需要明确该字段

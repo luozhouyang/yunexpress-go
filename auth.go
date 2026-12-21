@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,6 +55,13 @@ func (m *tokenManager) get(ctx context.Context, fetch func(context.Context) (str
 			m.mu.Unlock()
 			select {
 			case <-flight.done:
+				// If the leader's context was canceled or timed out, waiters
+				// with a live context retry with a fresh flight instead of
+				// inheriting the leader's cancellation error.
+				if flight.err != nil && ctx.Err() == nil &&
+					(errors.Is(flight.err, context.Canceled) || errors.Is(flight.err, context.DeadlineExceeded)) {
+					continue
+				}
 				return flight.token, flight.err
 			case <-ctx.Done():
 				return "", ctx.Err()
@@ -150,14 +158,14 @@ func (c *Client) fetchToken(ctx context.Context) (string, time.Time, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		authErr := &AuthError{
 			HTTPStatus: resp.StatusCode,
-			RawBody:    truncateText(rawText, maxErrorBodyBytes),
+			RawBody:    sanitizeErrorBody(rawText),
 		}
 		if fieldsErr == nil {
 			authErr.Code = string(fields.Code)
-			authErr.Message = fields.resolvedMessage()
+			authErr.Message = redactSensitive(fields.resolvedMessage())
 		}
 		if authErr.Message == "" {
-			authErr.Message = strings.TrimSpace(truncateText(rawText, 512))
+			authErr.Message = redactSensitive(strings.TrimSpace(truncateText(rawText, 512)))
 		}
 		return "", time.Time{}, authErr
 	}
@@ -165,18 +173,18 @@ func (c *Client) fetchToken(ctx context.Context) (string, time.Time, error) {
 		return "", time.Time{}, &AuthError{
 			HTTPStatus: resp.StatusCode,
 			Message:    "decode token response: " + jsonErr.Error(),
-			RawBody:    truncateText(rawText, maxErrorBodyBytes),
+			RawBody:    sanitizeErrorBody(rawText),
 		}
 	}
 	if strings.TrimSpace(tr.AccessToken) == "" {
 		authErr := &AuthError{
 			HTTPStatus: resp.StatusCode,
 			Message:    "response missing accessToken",
-			RawBody:    truncateText(rawText, maxErrorBodyBytes),
+			RawBody:    sanitizeErrorBody(rawText),
 		}
 		if fieldsErr == nil {
 			authErr.Code = string(fields.Code)
-			if msg := fields.resolvedMessage(); msg != "" {
+			if msg := redactSensitive(fields.resolvedMessage()); msg != "" {
 				authErr.Message = msg
 			}
 		}
@@ -186,7 +194,7 @@ func (c *Client) fetchToken(ctx context.Context) (string, time.Time, error) {
 		return "", time.Time{}, &AuthError{
 			HTTPStatus: resp.StatusCode,
 			Message:    "response missing or invalid expiresIn",
-			RawBody:    truncateText(rawText, maxErrorBodyBytes),
+			RawBody:    sanitizeErrorBody(rawText),
 		}
 	}
 	expiresInSeconds := int64(tr.ExpiresIn)

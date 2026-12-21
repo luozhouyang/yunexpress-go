@@ -107,13 +107,14 @@ func apiErrorFromFields(op string, status int, f errorEnvelopeFields, body []byt
 	if msg == "" {
 		msg = http.StatusText(status)
 	}
+	msg = redactSensitive(msg)
 	return &APIError{
 		Op:         op,
 		HTTPStatus: status,
 		Code:       string(f.Code),
 		Message:    msg,
 		RequestID:  f.RequestID,
-		RawBody:    truncateText(string(body), maxErrorBodyBytes),
+		RawBody:    sanitizeErrorBody(string(body)),
 	}
 }
 
@@ -125,7 +126,7 @@ func apiErrorFromResponse(op string, status int, body []byte) *APIError {
 			// readable message; use the raw body when it is not just "{}".
 			if ae.Code == "" && ae.RequestID == "" && strings.TrimSpace(string(body)) != "{}" {
 				if trimmed := strings.TrimSpace(string(body)); trimmed != "" && trimmed != "null" && f.resolvedMessage() == "" {
-					ae.Message = truncateText(trimmed, 1024)
+					ae.Message = redactSensitive(truncateText(trimmed, 1024))
 				}
 			}
 			return ae
@@ -139,8 +140,8 @@ func apiErrorFromResponse(op string, status int, body []byte) *APIError {
 		Op:         op,
 		HTTPStatus: status,
 		Code:       "",
-		Message:    truncateText(msg, 1024),
-		RawBody:    truncateText(string(body), maxErrorBodyBytes),
+		Message:    redactSensitive(truncateText(msg, 1024)),
+		RawBody:    sanitizeErrorBody(string(body)),
 	}
 }
 
@@ -355,6 +356,19 @@ type RawResponse struct {
 	Body       []byte
 }
 
+func validRawPath(path string) bool {
+	if !strings.HasPrefix(path, "/") {
+		return false
+	}
+	for i := 0; i < len(path); i++ {
+		c := path[i]
+		if c <= 0x20 || c == 0x7f || c == '?' || c == '#' {
+			return false
+		}
+	}
+	return true
+}
+
 // Do sends a signed raw request. It handles token acquisition and retries once
 // when the gateway reports an invalid/expired token.
 func (c *Client) Do(ctx context.Context, req RawRequest) (*RawResponse, error) {
@@ -362,8 +376,8 @@ func (c *Client) Do(ctx context.Context, req RawRequest) (*RawResponse, error) {
 	if method == "" {
 		return nil, errors.New("yunexpress: raw request method is required")
 	}
-	if !strings.HasPrefix(req.Path, "/") || strings.Contains(req.Path, "?") {
-		return nil, errors.New("yunexpress: raw request path must start with '/' and must not contain a query string")
+	if !validRawPath(req.Path) {
+		return nil, errors.New("yunexpress: raw request path must start with '/' and must not contain '?', '#', whitespace, or control characters")
 	}
 	var body []byte
 	contentType := ""

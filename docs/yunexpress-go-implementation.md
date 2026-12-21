@@ -332,12 +332,12 @@ type CreatePackageResponse struct {
 ```
 
 - `Envelope` 字段统一，即使文档某接口未声明 `success` 或 `code`，调用方也可安全读取。
-- 接口特定的 `result` 按 Schema 生成：object → `*XxxResult`；array → `[]XxxResultItem`；string → `*string`；无 result → 不生成该字段。
+- 接口特定的 `result` 按 Schema 生成：object → `*XxxResult`；array → `[]XxxResultItem`；string → `*string`；无 result → 不生成该字段。少数接口以顶层 `detail` 返回业务数据时同样生成强类型 `Detail` 字段（覆盖嵌入的 `Envelope.Detail`）；其他非 Envelope 顶层字段（如 `B2B.GetOrderInfo` 的 `sender`）也会生成字段，避免数据丢失。
 - 需要原始响应 JSON 时通过 `Do` 返回的 `RawResponse` 获取，不放进每个生成模型。
 
 ### 6.4 类型与命名约定
 
-- 基础类型映射：`string→string`，`integer→int64`，`number→float64`，`boolean→bool`；未声明类型或 object 无 properties → `any`（空数组项按 `any`）；`nullable` 或非 required → 指针。
+- 基础类型映射：`string→string`，`integer→int64`，`number→float64`，`boolean→bool`；未声明类型或 object 无 properties → `any`（空数组项按 `any`）；`nullable` 或非 required → 指针。官网同一字段在 Schema 与示例中数字/字符串不一致时，快照用 `x-go-type` 标记生成 `FlexString`、`FlexInt64`、`FlexFloat64`、`FlexBool`（均可双向兼容解析并输出规范 JSON 类型）。
 - 请求字段：标量/对象字段使用指针 + `omitempty`，避免“零值是否发送”的二义性（部分接口空字符串有“自动生成”语义，必须显式传 `Ptr("")` 才会发送）。数值/布尔同理，`nil` 时序列化省略；数组字段使用 `[]T`（nil 省略）；无约束对象/`any` 直接使用 `any`。
 - 响应字段：依据 Schema 是否 required/nullable 决定是否指针；未声明 required 的一律指针，保证缺失/null 不 panic。
 - 嵌套类型命名：`{Method}Request`、`{Method}Request{FieldPath}`、`{Method}Result`、`{Method}Result{FieldPath}`；字段路径按 CamelCase 拼接（如 `CreatePackageRequestReceiver`、`CreatePackageRequestPackagesItem`、`GetTrackResultTrackInfoTrackEventsItem`）。不做跨接口类型合并，避免错误耦合。**跨服务方法重名处理**：为避免同一包内类型名冲突，若某方法名在多个服务中出现，按 catalog 服务顺序保留第一个无前缀名称，其余加服务前缀（实际生成结果：`CancelOrderRequest` / `B2BCancelOrderRequest` / `ReturnCancelOrderRequest`，`TrialPriceRequest` / `B2BTrialPriceRequest`，`ListProductsRequest` / `BasicListProductsResponse` / `B2BListProductsRequest` 等）；`File.Upload` 的请求类型为手写 `UploadRequest`。
@@ -533,7 +533,7 @@ var ErrMissingConfig = errors.New(...)
 | `transport_test.go` | headers 精确（token/date/sign/Content-Type/Accept-Language）；JSON body 字节与签名一致；GET query 编码（空格、中文、数字最短格式、逗号）；context 取消/超时；响应上限；非 2xx；success=false；success 缺失场景；响应 JSON 畸形；不跟随跨域重定向 |
 | `upload_test.go` | multipart 字段名 `file`、文件名、内容、boundary、文件网关 URL、公共头与签名策略；空文件/大文件行为 |
 | `errors_test.go` | APIError 文案与 errors.As/Is；脱敏（不含 AppSecret/token/sign）；RawBody 截断；TokenInvalid 识别 |
-| `models_*_test.go` / catalog 测试 | 68 个接口元数据齐全、服务方法不重名；所有响应示例 JSON 可反序列化到对应响应类型；生成器产物与仓库一致（生成到临时目录后 diff）；关键结构体 JSON tag 正确（含 TrimSpace 后的 `country_code` 与轨迹 `label_code`） |
+| `example_decode_test.go` / `api_smoke_test.go` / catalog 测试 | 68 个接口元数据齐全、服务方法不重名；全部生成方法经反射 smoke 调用并校验 method/path/sign；所有有效请求/响应示例 JSON 反序列化到对应生成类型（`Issue.GetIssueOrderDetail` 的顶层数组脏示例在快照中标记 `responseExampleIssue` 并跳过）；关键结构体 JSON tag 正确（含 TrimSpace 后的 `country_code` 与轨迹 `label_code`）；生成器确定性/产物一致性由 `cmd/yunexpress-gen` 测试与 CI diff 校验 |
 
 ### 11.2 沙箱集成测试（`//go:build integration`）
 
@@ -743,12 +743,14 @@ go test -tags=integration ./... -run Sandbox -v
 ## 17. 实现落地记录（2026-12-21）
 
 - 已实现核心层：`config.go`、`sign.go`、`auth.go`、`transport.go`、`errors.go`、`types.go`、`upload.go`、`client.go`、`doc.go`；无第三方依赖（`go.mod` 无 require）。
-- 已提交规范化快照 `internal/spec/catalog.json`（68 个接口、268 个生成模型结构体），生成器 `cmd/yunexpress-gen` 可从快照确定性重建 8 组服务、模型与 `docs/API_CATALOG.md`；`go generate ./...` 已配置。
-- 已覆盖测试：签名/类型/配置/鉴权缓存与并发单飞/传输/错误映射/token 失效重放/上传/全部 68 个生成方法 smoke/typed query 与 JSON 请求体回归/catalog 完整性；`go test -race ./...`、`go vet ./...`、`gofmt` 通过。
-- 生成实际形态与评审稿的差异：重名类型采用服务前缀策略；请求数组字段使用 `[]T` 而非指针；未生成枚举常量（见 6.4）。
+- 已提交规范化快照 `internal/spec/catalog.json`（68 个接口、278 个生成结构体、23 条 Schema/示例修正记录），生成器 `cmd/yunexpress-gen` 可从快照确定性重建 8 组服务、模型与 `docs/API_CATALOG.md`；`go generate ./...` 与 CI 生成一致性校验已配置。
+- 已覆盖测试：签名/类型（含 Flex 类型）/配置（含 URL 校验）/鉴权缓存与并发单飞（含 leader 取消不拖垮 waiter）/传输/错误映射与脱敏/token 失效重放/上传/原始 Do/全部 68 个生成方法 smoke/typed query 与 JSON 请求体回归/请求与响应示例反序列化/catalog 完整性；`go test -race ./...`、`go vet ./...`、`go vet -tags=integration ./...`、`gofmt` 通过。
+- 生成实际形态与评审稿的差异：重名类型采用服务前缀策略；请求数组字段使用 `[]T` 而非指针；未生成枚举常量（见 6.4）；`x-go-type` 兼容字段生成 `Flex*` 类型；顶层 `detail` 与 `sender` 等非 Envelope 字段生成强类型字段；`Envelope` 增加 `Masg` 字段以保留文档拼写变体；`APIError`/`AuthError` 的 `RawBody` 与 `Message` 会脱敏 token/sign/appSecret/sourceKey 等键值；token 失效重放除 HTTP 401 外也覆盖 2xx 且 `success` 非 true、`code=0200401002` 的信封。
+- **Schema 与示例冲突的修正**：已按官网示例修正 `Basic.ListCountries`、`Direct.GetLastMile`、`Issue.SelectSolution`、`Tracking.GetTrack`、`Tracking.GetAllTrack`、`B2B.GetLastMile` 等结果形态，并用 `FlexString`/`FlexInt64`/`FlexFloat64`/`FlexBool` 兼容 `Direct.GetOrderInfo.sensitive_type`、`Tracking.GetTrack.track_Info.IsSignature`、`Tracking.GetSubscribeByOrderData.query_type`、`Fee.ListBillDetails.declared_value`、`Basic.RegisterIOSS.ioss_status`、`B2B.GetOrderInfo` 的申报数量/单价/单重、`Issue.ReForecast` 的申报数量/单价/单重、`Return.Operate.type`、`Basic.ListCountries.country_number` 等类型差异；修正明细见 `internal/spec/catalog.json` 的 `corrections` 字段。`Issue.GetIssueOrderDetail` 的 responseExample 是顶层数组脏数据（两个 envelope），保留原文并以 `responseExampleIssue` 标记，解码契约以 Schema 为准。
 - **尚需沙箱凭据验证的假设**（仓库未包含 `testdata/sandbox.local.json`，集成测试按设计 skip）：
   1. GET 请求签名中的 `uri` 包含 query string（`path?rawQuery`）；
   2. 文件上传 multipart 的签名对原始 multipart body 字节加签；
   3. 业务失败信封与成功码集合（`success` 缺失时的判断）在真实错误响应中的表现；
-  4. `waybill_numbers` 逗号分隔字符串的实际传递格式。
+  4. `Direct.GetLastMile` / `B2B.GetLastMile` 运单号数组、`Tracking.GetSubscribeByOrderData.waybill_numbers` 逗号分隔字符串等以示例/描述校正后的请求格式；
+  5. 上述 Schema/示例修正（尤其 `Tracking.GetTrack` 与 `Basic.ListCountries` 的实际响应形态）与真实沙箱返回一致。
 - 将沙箱凭据写入 `testdata/sandbox.local.json` 后运行 `go test -tags=integration ./... -run Sandbox -v` 即可验证上述假设；若第 1/2 项与预期不符，按 7.3/8.1 的预案在 `sign.go`/`transport.go`/`upload.go` 调整并同步测试向量。

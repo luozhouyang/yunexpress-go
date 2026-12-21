@@ -13,11 +13,11 @@ type GetAllTrackRequest struct {
 type GetAllTrackResponse struct {
 	Envelope
 	// Result holds the result payload.
-	Result *GetAllTrackResult `json:"result,omitempty"`
+	Result []GetAllTrackResultItem `json:"result,omitempty"`
 }
 
-// GetAllTrackResult is the result model for Tracking.GetAllTrack.
-type GetAllTrackResult struct {
+// GetAllTrackResultItem is the result model for Tracking.GetAllTrack.
+type GetAllTrackResultItem struct {
 	// OrderNumber 云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)
 	// Required: true.
 	OrderNumber string `json:"order_number,omitempty"`
@@ -25,11 +25,11 @@ type GetAllTrackResult struct {
 	// Required: true.
 	PackageStatus string `json:"package_status,omitempty"`
 	// TrackInfo 轨迹信息
-	TrackInfo *GetAllTrackResultTrackInfo `json:"track_Info,omitempty"`
+	TrackInfo *GetAllTrackResultItemTrackInfo `json:"track_Info,omitempty"`
 }
 
-// GetAllTrackResultTrackInfo is a model for Tracking.GetAllTrack.
-type GetAllTrackResultTrackInfo struct {
+// GetAllTrackResultItemTrackInfo is a model for Tracking.GetAllTrack.
+type GetAllTrackResultItemTrackInfo struct {
 	// ActualWeight 运单实际重量
 	ActualWeight *float64 `json:"actual_weight,omitempty"`
 	// ChannelCode 服务渠道编码
@@ -58,7 +58,7 @@ type GetAllTrackResultTrackInfo struct {
 	// IntervalWorkDay 妥投时效（工作日天数
 	IntervalWorkDay *float64 `json:"interval_work_day,omitempty"`
 	// IsSignature 是否购买签名服务
-	IsSignature *bool `json:"IsSignature,omitempty"`
+	IsSignature *FlexBool `json:"IsSignature,omitempty"`
 	// LastMileName 末端服务商名称
 	LastMileName *string `json:"last_mile_name,omitempty"`
 	// LastMileSite 末端服务商网站
@@ -83,7 +83,7 @@ type GetAllTrackResultTrackInfo struct {
 	// SignatureURLs 付费-签名服务-podUrls集合
 	SignatureURLs []string `json:"SignatureUrls,omitempty"`
 	// TrackEvents 轨迹明细信息
-	TrackEvents []GetAllTrackResultTrackInfoTrackEventsItem `json:"track_events,omitempty"`
+	TrackEvents []GetAllTrackResultItemTrackInfoTrackEventsItem `json:"track_events,omitempty"`
 	// TrackingNumber 末端服务商单号(跟踪号)
 	TrackingNumber *string `json:"tracking_number,omitempty"`
 	// WaybillNumber 云途运单号
@@ -91,12 +91,12 @@ type GetAllTrackResultTrackInfo struct {
 	WaybillNumber string `json:"waybill_number,omitempty"`
 }
 
-// GetAllTrackResultTrackInfoTrackEventsItem is a model for Tracking.GetAllTrack.
-type GetAllTrackResultTrackInfoTrackEventsItem struct {
+// GetAllTrackResultItemTrackInfoTrackEventsItem is a model for Tracking.GetAllTrack.
+type GetAllTrackResultItemTrackInfoTrackEventsItem struct {
 	// IsSignature 是否购买签名服务
-	IsSignature *bool `json:"IsSignature,omitempty"`
+	IsSignature *FlexBool `json:"IsSignature,omitempty"`
 	// NodeLabels 轨迹节点标签集合
-	NodeLabels []GetAllTrackResultTrackInfoTrackEventsItemNodeLabelsItem `json:"node_labels,omitempty"`
+	NodeLabels []GetAllTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem `json:"node_labels,omitempty"`
 	// PODURL 签收证明文件Url链接地址
 	PODURL *string `json:"pod_url,omitempty"`
 	// PODURLs 签收证明文件Url链接地址集合
@@ -123,8 +123,8 @@ type GetAllTrackResultTrackInfoTrackEventsItem struct {
 	TrackNodeDescription *string `json:"track_node_description,omitempty"`
 }
 
-// GetAllTrackResultTrackInfoTrackEventsItemNodeLabelsItem is a model for Tracking.GetAllTrack.
-type GetAllTrackResultTrackInfoTrackEventsItemNodeLabelsItem struct {
+// GetAllTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem is a model for Tracking.GetAllTrack.
+type GetAllTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem struct {
 	// LabelCode 轨迹节点标签编码
 	LabelCode *string `json:"label_code,omitempty"`
 	// LabelName 轨迹节点标签名称
@@ -160,7 +160,7 @@ type GetSubscribeByOrderDataResultOrderSubscribeInfoItem struct {
 	// CustomerOrderID 客户订单号
 	CustomerOrderID *string `json:"customer_order_id,omitempty"`
 	// QueryType 单号查询模式集合， 枚举值 C：订单号 Y：运单号 T：跟踪号
-	QueryType *string `json:"query_type,omitempty"`
+	QueryType []string `json:"query_type,omitempty"`
 	// SubscribeTime 订阅时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'
 	// Required: true.
 	SubscribeTime string `json:"subscribe_time,omitempty"`
@@ -226,11 +226,11 @@ type GetTrackRequest struct {
 type GetTrackResponse struct {
 	Envelope
 	// Result holds the result payload: 成功响应详细信息（异常响应时该字段为空）.
-	Result *GetTrackResult `json:"result,omitempty"`
+	Result []GetTrackResultItem `json:"result,omitempty"`
 }
 
-// GetTrackResult is the result model for Tracking.GetTrack.
-type GetTrackResult struct {
+// GetTrackResultItem is the result model for Tracking.GetTrack.
+type GetTrackResultItem struct {
 	// OrderNumber 云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)
 	// Required: true.
 	OrderNumber string `json:"order_number,omitempty"`
@@ -238,11 +238,11 @@ type GetTrackResult struct {
 	// Required: true.
 	PackageStatus string `json:"package_status,omitempty"`
 	// TrackInfo 轨迹信息
-	TrackInfo *GetTrackResultTrackInfo `json:"track_Info,omitempty"`
+	TrackInfo *GetTrackResultItemTrackInfo `json:"track_Info,omitempty"`
 }
 
-// GetTrackResultTrackInfo is a model for Tracking.GetTrack.
-type GetTrackResultTrackInfo struct {
+// GetTrackResultItemTrackInfo is a model for Tracking.GetTrack.
+type GetTrackResultItemTrackInfo struct {
 	// ActualWeight 运单实际重量
 	ActualWeight *float64 `json:"actual_weight,omitempty"`
 	// ChannelCode 服务渠道编码
@@ -263,7 +263,7 @@ type GetTrackResultTrackInfo struct {
 	// IntervalWorkDay 妥投时效（工作日天数
 	IntervalWorkDay *float64 `json:"interval_work_day,omitempty"`
 	// IsSignature 是否购买签名服务
-	IsSignature *string `json:"IsSignature,omitempty"`
+	IsSignature *FlexBool `json:"IsSignature,omitempty"`
 	// LastMileName 末端服务商名称
 	LastMileName *string `json:"last_mile_name,omitempty"`
 	// LastMileSite 末端服务商网站
@@ -287,8 +287,8 @@ type GetTrackResultTrackInfo struct {
 	ProductName *string `json:"product_name,omitempty"`
 	// SignatureURLs 付费-签名服务-podUrls集合
 	SignatureURLs []string `json:"SignatureUrls,omitempty"`
-	// TrackEvents 轨迹明细信息
-	TrackEvents *GetTrackResultTrackInfoTrackEvents `json:"track_events,omitempty"`
+	// TrackEvents 轨迹事件列表
+	TrackEvents []GetTrackResultItemTrackInfoTrackEventsItem `json:"track_events,omitempty"`
 	// TrackingNumber 末端服务商单号(跟踪号)
 	TrackingNumber *string `json:"tracking_number,omitempty"`
 	// WaybillNumber 云途运单号
@@ -296,12 +296,12 @@ type GetTrackResultTrackInfo struct {
 	WaybillNumber string `json:"waybill_number,omitempty"`
 }
 
-// GetTrackResultTrackInfoTrackEvents is a model for Tracking.GetTrack.
-type GetTrackResultTrackInfoTrackEvents struct {
+// GetTrackResultItemTrackInfoTrackEventsItem is a model for Tracking.GetTrack.
+type GetTrackResultItemTrackInfoTrackEventsItem struct {
 	// IsSignature 是否购买签名服务
-	IsSignature *string `json:"IsSignature,omitempty"`
+	IsSignature *FlexBool `json:"IsSignature,omitempty"`
 	// NodeLabels 轨迹节点标签集合
-	NodeLabels *GetTrackResultTrackInfoTrackEventsNodeLabels `json:"node_labels,omitempty"`
+	NodeLabels []GetTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem `json:"node_labels,omitempty"`
 	// PODURL 签收证明文件Url链接地址
 	PODURL *string `json:"pod_url,omitempty"`
 	// PODURLs 签收证明文件Url链接地址集合
@@ -320,16 +320,16 @@ type GetTrackResultTrackInfoTrackEvents struct {
 	ProcessTime *string `json:"process_time,omitempty"`
 	// ProcessUtcTime 轨迹发生utc时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z
 	ProcessUtcTime *string `json:"process_utc_time,omitempty"`
-	// SignatureURLs 付费-签名服务-podUrls集合
-	SignatureURLs *string `json:"SignatureUrls,omitempty"`
+	// SignatureURLs 签名服务 URL 集合
+	SignatureURLs []string `json:"SignatureUrls,omitempty"`
 	// TrackNodeCode 轨迹节点代码
 	TrackNodeCode *string `json:"track_node_code,omitempty"`
 	// TrackNodeDescription 轨迹节点描述
 	TrackNodeDescription *string `json:"track_node_description,omitempty"`
 }
 
-// GetTrackResultTrackInfoTrackEventsNodeLabels is a model for Tracking.GetTrack.
-type GetTrackResultTrackInfoTrackEventsNodeLabels struct {
+// GetTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem is a model for Tracking.GetTrack.
+type GetTrackResultItemTrackInfoTrackEventsItemNodeLabelsItem struct {
 	// LabelCode 轨迹节点标签编码
 	LabelCode *string `json:"label_code,omitempty"`
 	// LabelName 轨迹节点标签名称

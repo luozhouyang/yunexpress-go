@@ -665,7 +665,8 @@
                 "description": "特殊货品类型",
                 "example": "W",
                 "remark": "枚举:W包表,D 文件,F 分单,L 信封",
-                "type": "string"
+                "type": "string",
+                "x-go-type": "FlexString"
               },
               "size_unit": {
                 "description": "包裹尺寸单位 只会返回CM",
@@ -895,8 +896,10 @@
           "waybill_numbers": {
             "constraint": "最大支持20个",
             "description": "运单号集合,以英文逗号隔开",
-            "example": "[\"YT2221121292009940\"]",
-            "type": "string"
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -936,55 +939,56 @@
           },
           "result": {
             "description": "成功响应详细信息（异常响应时该字段为空）",
-            "language": "",
             "properties": {
-              "Carriers": {
+              "carriers": {
                 "description": "末端派送商信息集合",
                 "items": {
-                  "type": "string"
+                  "properties": {
+                    "last_mile_code": {
+                      "description": "末端派送商代码",
+                      "example": "Cacesa",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "last_mile_name": {
+                      "description": "末端派送商名称",
+                      "example": "Cacesa南美专线",
+                      "language": "是",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "last_mile_site": {
+                      "description": "末端派送商官网",
+                      "example": "https://www.cacesapostal.com/",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "phone_number": {
+                      "description": "末端派送商联系电话",
+                      "example": "999-999999",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "tracking_number": {
+                      "description": "末端派送商单号",
+                      "example": "LB3689756215684",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "waybill_number": {
+                      "description": "运单号",
+                      "example": "YT2229521272164446",
+                      "title": "",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 },
                 "type": "array"
-              },
-              "last_mile_code": {
-                "description": "末端派送商代码",
-                "example": "Cacesa",
-                "title": "",
-                "type": "string"
-              },
-              "last_mile_name": {
-                "description": "末端派送商名称",
-                "example": "Cacesa南美专线",
-                "language": "是",
-                "title": "",
-                "type": "string"
-              },
-              "last_mile_site": {
-                "description": "末端派送商官网",
-                "example": "https://www.cacesapostal.com/",
-                "title": "",
-                "type": "string"
-              },
-              "phone_number": {
-                "description": "末端派送商联系电话",
-                "example": "999-999999",
-                "title": "",
-                "type": "string"
-              },
-              "tracking_number": {
-                "description": "末端派送商单号",
-                "example": "LB3689756215684",
-                "title": "",
-                "type": "string"
-              },
-              "waybill_number": {
-                "description": "运单号",
-                "example": "YT2229521272164446",
-                "title": "",
-                "type": "string"
               }
             },
             "required": [
-              "waybill_number"
+              "carriers"
             ],
             "type": "object"
           },
@@ -4937,6 +4941,7 @@
           "t": 1766110163998
         }
       ],
+      "responseExampleIssue": "官网 responseExample 为两个 envelope 组成的数组，与本接口响应 Schema 不一致，属于文档脏数据；契约以 Schema 为准并跳过此示例的反序列化测试。",
       "responseSchema": {
         "properties": {
           "code": {
@@ -6641,7 +6646,8 @@
                   "format": "int32",
                   "maximum": 10000,
                   "minimum": 1,
-                  "type": "integer"
+                  "type": "integer",
+                  "x-go-type": "FlexInt64"
                 },
                 "remark": {
                   "constraint": "长度：100",
@@ -6673,7 +6679,8 @@
                   "example": 1.67,
                   "exclusiveMaximum": false,
                   "maximum": 1000000,
-                  "type": "number"
+                  "type": "number",
+                  "x-go-type": "FlexFloat64"
                 },
                 "unit_weight": {
                   "constraint": "数值：0.001-1000000.000",
@@ -6681,7 +6688,8 @@
                   "example": 1.456,
                   "exclusiveMaximum": false,
                   "maximum": 1000000,
-                  "type": "number"
+                  "type": "number",
+                  "x-go-type": "FlexFloat64"
                 }
               },
               "required": [
@@ -7711,7 +7719,20 @@
           },
           "result": {
             "description": "成功响应详细信息（异常响应时该字段为空）",
-            "type": "object"
+            "items": {
+              "properties": {
+                "plan_code": {
+                  "description": "方案编码",
+                  "type": "string"
+                },
+                "plan_name": {
+                  "description": "方案名称",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
           },
           "success": {
             "description": "响应成功标识（true:成功  false:失败）",
@@ -8020,327 +8041,332 @@
             "type": "string"
           },
           "result": {
-            "fieldName": "result",
-            "properties": {
-              "order_number": {
-                "description": "云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)",
-                "example": "YT0001",
-                "fieldName": "order_number",
-                "type": "string"
-              },
-              "package_status": {
-                "description": "包裹状态 N: 未找到订单, F: 电子预报信息接收, T: 运输中,  D: 成功投递,  E: 可能异常,  R: 包裹退回,  C: 订单取消",
-                "example": "D",
-                "fieldName": "package_status",
-                "type": "string"
-              },
-              "track_Info": {
-                "description": "轨迹信息",
-                "fieldName": "track_Info",
-                "properties": {
-                  "EstimatedDeliveryFromDate": {
-                    "description": "预计妥开始时间",
-                    "fieldName": "EstimatedDeliveryFromDate",
-                    "type": "string"
-                  },
-                  "EstimatedDeliveryFromDateZone": {
-                    "description": "预计妥开始时间时区",
-                    "fieldName": "EstimatedDeliveryFromDateZone",
-                    "type": "string"
-                  },
-                  "EstimatedDeliveryToDate": {
-                    "description": "预计妥投结束时间",
-                    "fieldName": "EstimatedDeliveryToDate",
-                    "type": "string"
-                  },
-                  "EstimatedDeliveryToDateZone": {
-                    "description": "预计妥结束时间时区",
-                    "fieldName": "EstimatedDeliveryToDateZone",
-                    "type": "string"
-                  },
-                  "IsSignature": {
-                    "description": "是否购买签名服务",
-                    "example": "true",
-                    "fieldName": "IsSignature",
-                    "type": "boolean"
-                  },
-                  "SignatureUrls": {
-                    "description": "付费-签名服务-podUrls集合",
-                    "fieldName": "SignatureUrls",
-                    "items": {
-                      "example": "http://tst.com",
-                      "fieldName": "items",
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "actual_weight": {
-                    "description": "运单实际重量",
-                    "example": "0.156",
-                    "fieldName": "actual_weight",
-                    "type": "number"
-                  },
-                  "channel_code": {
-                    "description": "服务渠道编码",
-                    "example": "NO-HELTHJEM",
-                    "fieldName": "channel_code",
-                    "type": "string"
-                  },
-                  "check_in_time": {
-                    "description": "签入时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "2025-12-22T20:23:12Z",
-                    "fieldName": "check_in_time",
-                    "type": "string"
-                  },
-                  "check_out_time": {
-                    "description": "签出时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "2025-12-23T21:00:08Z",
-                    "fieldName": "check_out_time",
-                    "type": "string"
-                  },
-                  "customer_code": {
-                    "description": "客户编码",
-                    "example": "C1234",
-                    "fieldName": "customer_code",
-                    "type": "string"
-                  },
-                  "customer_order_number": {
-                    "description": "客户订单号",
-                    "example": "CUS00001",
-                    "fieldName": "customer_order_number",
-                    "type": "string"
-                  },
-                  "destination_code": {
-                    "description": "目的地编码",
-                    "example": "US",
-                    "fieldName": "destination_code",
-                    "type": "string"
-                  },
-                  "interval_day": {
-                    "description": "妥投时效（非工作日天数）",
-                    "example": "13.8",
-                    "fieldName": "interval_day",
-                    "type": "number"
-                  },
-                  "interval_work_day": {
-                    "description": "妥投时效（工作日天数",
-                    "example": "9.8",
-                    "fieldName": "interval_work_day",
-                    "type": "number"
-                  },
-                  "last_mile_name": {
-                    "description": "末端服务商名称",
-                    "example": "ABC",
-                    "fieldName": "last_mile_name",
-                    "type": "string"
-                  },
-                  "last_mile_site": {
-                    "description": "末端服务商网站",
-                    "example": "https://www.test.com",
-                    "fieldName": "last_mile_site",
-                    "type": "string"
-                  },
-                  "origin_code": {
-                    "description": "始发地编码",
-                    "example": "CN",
-                    "fieldName": "origin_code",
-                    "type": "string"
-                  },
-                  "phone_number": {
-                    "description": "末端服务商联系电话",
-                    "example": "123456789",
-                    "fieldName": "phone_number",
-                    "type": "string"
-                  },
-                  "pick_up_time": {
-                    "description": "揽收时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "0001-01-01T00:00:00Z",
-                    "fieldName": "pick_up_time",
-                    "type": "string"
-                  },
-                  "pod_url": {
-                    "description": "签收证明文件Url链接地址",
-                    "example": "http://tst.com",
-                    "fieldName": "pod_url",
-                    "type": "string"
-                  },
-                  "pod_urls": {
-                    "description": "签收证明文件Url链接地址集合",
-                    "fieldName": "pod_urls",
-                    "items": {
-                      "example": "http://tst.com",
-                      "fieldName": "items",
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "postal_code": {
-                    "description": "邮政编码",
-                    "example": "test123",
-                    "fieldName": "postal_code",
-                    "type": "string"
-                  },
-                  "product_code": {
-                    "description": "物流产品编码",
-                    "example": "THPHR",
-                    "fieldName": "product_code",
-                    "type": "string"
-                  },
-                  "product_name": {
-                    "description": "物流产品名称",
-                    "example": "Yuntu Global Private Line Registration (Special Offer Live)",
-                    "fieldName": "product_name",
-                    "type": "string"
-                  },
-                  "track_events": {
-                    "description": "轨迹明细信息",
-                    "fieldName": "track_events",
-                    "items": {
-                      "fieldName": "items",
-                      "properties": {
-                        "IsSignature": {
-                          "description": "是否购买签名服务",
-                          "example": "true",
-                          "fieldName": "IsSignature",
-                          "type": "boolean"
-                        },
-                        "SignatureUrls": {
-                          "description": "付费-签名服务-podUrls集合",
-                          "fieldName": "SignatureUrls",
-                          "items": {
-                            "example": "http://tst.com",
-                            "fieldName": "items",
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "node_labels": {
-                          "description": "轨迹节点标签集合",
-                          "fieldName": "node_labels",
-                          "items": {
-                            "fieldName": "items",
-                            "properties": {
-                              "label_code": {
-                                "description": "轨迹节点标签编码",
-                                "fieldName": " label_code",
-                                "type": "string"
-                              },
-                              "label_name": {
-                                "description": "轨迹节点标签名称",
-                                "fieldName": " label_name",
-                                "type": "string"
-                              },
-                              "label_name_en": {
-                                "description": "轨迹节点标签英文名称",
-                                "fieldName": "label_name_en",
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "pod_url": {
-                          "description": "签收证明文件Url链接地址",
-                          "example": "http://tst.com",
-                          "fieldName": "pod_url",
-                          "type": "string"
-                        },
-                        "pod_urls": {
-                          "description": "签收证明文件Url链接地址集合",
-                          "fieldName": "pod_urls",
-                          "items": {
-                            "example": "http://tst.com",
-                            "fieldName": "items",
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "process_city": {
-                          "description": "轨迹发生城市",
-                          "example": "FRANKLIN PARK",
-                          "fieldName": "process_city",
-                          "type": "string"
-                        },
-                        "process_content": {
-                          "description": "轨迹内容",
-                          "example": "Shipment information received",
-                          "fieldName": "process_content",
-                          "type": "string"
-                        },
-                        "process_country": {
-                          "description": "轨迹发生国家/地区",
-                          "example": "US",
-                          "fieldName": "process_country",
-                          "type": "string"
-                        },
-                        "process_location": {
-                          "description": "轨迹发生地",
-                          "example": "FRANKLIN PARK, IL 60131",
-                          "fieldName": "process_location",
-                          "type": "string"
-                        },
-                        "process_province": {
-                          "description": "轨迹发生省/州",
-                          "example": "IL",
-                          "fieldName": "process_province",
-                          "type": "string"
-                        },
-                        "process_time": {
-                          "description": "轨迹发生时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                          "example": "2025-12-17T14:00:44Z",
-                          "fieldName": "process_time",
-                          "type": "string"
-                        },
-                        "process_utc_time": {
-                          "description": "轨迹发生utc时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                          "example": "2025-12-17T06:00:44Z",
-                          "fieldName": "process_utc_time",
-                          "type": "string"
-                        },
-                        "track_node_code": {
-                          "description": "轨迹节点代码",
-                          "example": "PRE_INFO",
-                          "fieldName": "track_node_code",
-                          "remark": "<a href='https://open.yunexpress.cn/openApi/doc?type=article&mid=1651108581694787586&pid=1651110196908675073&id=1830874950966210562'>轨迹节点表</a>",
-                          "type": "string"
-                        },
-                        "track_node_description": {
-                          "description": "轨迹节点描述",
-                          "fieldName": "track_node_description",
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "type": "array"
-                  },
-                  "tracking_number": {
-                    "description": "末端服务商单号(跟踪号)",
-                    "example": "987654321",
-                    "fieldName": "tracking_number",
-                    "type": "string"
-                  },
-                  "waybill_number": {
-                    "description": "云途运单号",
-                    "example": "YT0001",
-                    "fieldName": "waybill_number",
-                    "type": "string"
-                  }
+            "items": {
+              "fieldName": "result",
+              "properties": {
+                "order_number": {
+                  "description": "云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)",
+                  "example": "YT0001",
+                  "fieldName": "order_number",
+                  "type": "string"
                 },
-                "required": [
-                  "channel_code",
-                  "product_code",
-                  "waybill_number"
-                ],
-                "type": "object"
-              }
+                "package_status": {
+                  "description": "包裹状态 N: 未找到订单, F: 电子预报信息接收, T: 运输中,  D: 成功投递,  E: 可能异常,  R: 包裹退回,  C: 订单取消",
+                  "example": "D",
+                  "fieldName": "package_status",
+                  "type": "string"
+                },
+                "track_Info": {
+                  "description": "轨迹信息",
+                  "fieldName": "track_Info",
+                  "properties": {
+                    "EstimatedDeliveryFromDate": {
+                      "description": "预计妥开始时间",
+                      "fieldName": "EstimatedDeliveryFromDate",
+                      "type": "string"
+                    },
+                    "EstimatedDeliveryFromDateZone": {
+                      "description": "预计妥开始时间时区",
+                      "fieldName": "EstimatedDeliveryFromDateZone",
+                      "type": "string"
+                    },
+                    "EstimatedDeliveryToDate": {
+                      "description": "预计妥投结束时间",
+                      "fieldName": "EstimatedDeliveryToDate",
+                      "type": "string"
+                    },
+                    "EstimatedDeliveryToDateZone": {
+                      "description": "预计妥结束时间时区",
+                      "fieldName": "EstimatedDeliveryToDateZone",
+                      "type": "string"
+                    },
+                    "IsSignature": {
+                      "description": "是否购买签名服务",
+                      "example": "true",
+                      "fieldName": "IsSignature",
+                      "type": "boolean",
+                      "x-go-type": "FlexBool"
+                    },
+                    "SignatureUrls": {
+                      "description": "付费-签名服务-podUrls集合",
+                      "fieldName": "SignatureUrls",
+                      "items": {
+                        "example": "http://tst.com",
+                        "fieldName": "items",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "actual_weight": {
+                      "description": "运单实际重量",
+                      "example": "0.156",
+                      "fieldName": "actual_weight",
+                      "type": "number"
+                    },
+                    "channel_code": {
+                      "description": "服务渠道编码",
+                      "example": "NO-HELTHJEM",
+                      "fieldName": "channel_code",
+                      "type": "string"
+                    },
+                    "check_in_time": {
+                      "description": "签入时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "2025-12-22T20:23:12Z",
+                      "fieldName": "check_in_time",
+                      "type": "string"
+                    },
+                    "check_out_time": {
+                      "description": "签出时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "2025-12-23T21:00:08Z",
+                      "fieldName": "check_out_time",
+                      "type": "string"
+                    },
+                    "customer_code": {
+                      "description": "客户编码",
+                      "example": "C1234",
+                      "fieldName": "customer_code",
+                      "type": "string"
+                    },
+                    "customer_order_number": {
+                      "description": "客户订单号",
+                      "example": "CUS00001",
+                      "fieldName": "customer_order_number",
+                      "type": "string"
+                    },
+                    "destination_code": {
+                      "description": "目的地编码",
+                      "example": "US",
+                      "fieldName": "destination_code",
+                      "type": "string"
+                    },
+                    "interval_day": {
+                      "description": "妥投时效（非工作日天数）",
+                      "example": "13.8",
+                      "fieldName": "interval_day",
+                      "type": "number"
+                    },
+                    "interval_work_day": {
+                      "description": "妥投时效（工作日天数",
+                      "example": "9.8",
+                      "fieldName": "interval_work_day",
+                      "type": "number"
+                    },
+                    "last_mile_name": {
+                      "description": "末端服务商名称",
+                      "example": "ABC",
+                      "fieldName": "last_mile_name",
+                      "type": "string"
+                    },
+                    "last_mile_site": {
+                      "description": "末端服务商网站",
+                      "example": "https://www.test.com",
+                      "fieldName": "last_mile_site",
+                      "type": "string"
+                    },
+                    "origin_code": {
+                      "description": "始发地编码",
+                      "example": "CN",
+                      "fieldName": "origin_code",
+                      "type": "string"
+                    },
+                    "phone_number": {
+                      "description": "末端服务商联系电话",
+                      "example": "123456789",
+                      "fieldName": "phone_number",
+                      "type": "string"
+                    },
+                    "pick_up_time": {
+                      "description": "揽收时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "0001-01-01T00:00:00Z",
+                      "fieldName": "pick_up_time",
+                      "type": "string"
+                    },
+                    "pod_url": {
+                      "description": "签收证明文件Url链接地址",
+                      "example": "http://tst.com",
+                      "fieldName": "pod_url",
+                      "type": "string"
+                    },
+                    "pod_urls": {
+                      "description": "签收证明文件Url链接地址集合",
+                      "fieldName": "pod_urls",
+                      "items": {
+                        "example": "http://tst.com",
+                        "fieldName": "items",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "postal_code": {
+                      "description": "邮政编码",
+                      "example": "test123",
+                      "fieldName": "postal_code",
+                      "type": "string"
+                    },
+                    "product_code": {
+                      "description": "物流产品编码",
+                      "example": "THPHR",
+                      "fieldName": "product_code",
+                      "type": "string"
+                    },
+                    "product_name": {
+                      "description": "物流产品名称",
+                      "example": "Yuntu Global Private Line Registration (Special Offer Live)",
+                      "fieldName": "product_name",
+                      "type": "string"
+                    },
+                    "track_events": {
+                      "description": "轨迹明细信息",
+                      "fieldName": "track_events",
+                      "items": {
+                        "fieldName": "items",
+                        "properties": {
+                          "IsSignature": {
+                            "description": "是否购买签名服务",
+                            "example": "true",
+                            "fieldName": "IsSignature",
+                            "type": "boolean",
+                            "x-go-type": "FlexBool"
+                          },
+                          "SignatureUrls": {
+                            "description": "付费-签名服务-podUrls集合",
+                            "fieldName": "SignatureUrls",
+                            "items": {
+                              "example": "http://tst.com",
+                              "fieldName": "items",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "node_labels": {
+                            "description": "轨迹节点标签集合",
+                            "fieldName": "node_labels",
+                            "items": {
+                              "fieldName": "items",
+                              "properties": {
+                                "label_code": {
+                                  "description": "轨迹节点标签编码",
+                                  "fieldName": " label_code",
+                                  "type": "string"
+                                },
+                                "label_name": {
+                                  "description": "轨迹节点标签名称",
+                                  "fieldName": " label_name",
+                                  "type": "string"
+                                },
+                                "label_name_en": {
+                                  "description": "轨迹节点标签英文名称",
+                                  "fieldName": "label_name_en",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "pod_url": {
+                            "description": "签收证明文件Url链接地址",
+                            "example": "http://tst.com",
+                            "fieldName": "pod_url",
+                            "type": "string"
+                          },
+                          "pod_urls": {
+                            "description": "签收证明文件Url链接地址集合",
+                            "fieldName": "pod_urls",
+                            "items": {
+                              "example": "http://tst.com",
+                              "fieldName": "items",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "process_city": {
+                            "description": "轨迹发生城市",
+                            "example": "FRANKLIN PARK",
+                            "fieldName": "process_city",
+                            "type": "string"
+                          },
+                          "process_content": {
+                            "description": "轨迹内容",
+                            "example": "Shipment information received",
+                            "fieldName": "process_content",
+                            "type": "string"
+                          },
+                          "process_country": {
+                            "description": "轨迹发生国家/地区",
+                            "example": "US",
+                            "fieldName": "process_country",
+                            "type": "string"
+                          },
+                          "process_location": {
+                            "description": "轨迹发生地",
+                            "example": "FRANKLIN PARK, IL 60131",
+                            "fieldName": "process_location",
+                            "type": "string"
+                          },
+                          "process_province": {
+                            "description": "轨迹发生省/州",
+                            "example": "IL",
+                            "fieldName": "process_province",
+                            "type": "string"
+                          },
+                          "process_time": {
+                            "description": "轨迹发生时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                            "example": "2025-12-17T14:00:44Z",
+                            "fieldName": "process_time",
+                            "type": "string"
+                          },
+                          "process_utc_time": {
+                            "description": "轨迹发生utc时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                            "example": "2025-12-17T06:00:44Z",
+                            "fieldName": "process_utc_time",
+                            "type": "string"
+                          },
+                          "track_node_code": {
+                            "description": "轨迹节点代码",
+                            "example": "PRE_INFO",
+                            "fieldName": "track_node_code",
+                            "remark": "<a href='https://open.yunexpress.cn/openApi/doc?type=article&mid=1651108581694787586&pid=1651110196908675073&id=1830874950966210562'>轨迹节点表</a>",
+                            "type": "string"
+                          },
+                          "track_node_description": {
+                            "description": "轨迹节点描述",
+                            "fieldName": "track_node_description",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "tracking_number": {
+                      "description": "末端服务商单号(跟踪号)",
+                      "example": "987654321",
+                      "fieldName": "tracking_number",
+                      "type": "string"
+                    },
+                    "waybill_number": {
+                      "description": "云途运单号",
+                      "example": "YT0001",
+                      "fieldName": "waybill_number",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "channel_code",
+                    "product_code",
+                    "waybill_number"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "order_number",
+                "package_status"
+              ],
+              "type": "object"
             },
-            "required": [
-              "order_number",
-              "package_status"
-            ],
-            "type": "object"
+            "type": "array"
           },
           "success": {
             "fieldName": "success",
@@ -8537,252 +8563,265 @@
           },
           "result": {
             "description": "成功响应详细信息（异常响应时该字段为空）",
-            "properties": {
-              "order_number": {
-                "description": "云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)",
-                "type": "string"
-              },
-              "package_status": {
-                "description": "包裹状态 N: 未找到订单, F: 电子预报信息接收, T: 运输中,  D: 成功投递,  E: 可能异常,  R: 包裹退回,  C: 订单取消",
-                "example": "N",
-                "type": "string"
-              },
-              "track_Info": {
-                "description": "轨迹信息",
-                "properties": {
-                  "IsSignature": {
-                    "description": "是否购买签名服务",
-                    "example": "true",
-                    "title": "",
-                    "type": "string"
-                  },
-                  "SignatureUrls": {
-                    "description": "付费-签名服务-podUrls集合",
-                    "items": {
-                      "type": "string"
+            "items": {
+              "properties": {
+                "order_number": {
+                  "description": "云途运单号、客户订单号、末端服务商单号三者之一 (与入参保持一致)",
+                  "type": "string"
+                },
+                "package_status": {
+                  "description": "包裹状态 N: 未找到订单, F: 电子预报信息接收, T: 运输中,  D: 成功投递,  E: 可能异常,  R: 包裹退回,  C: 订单取消",
+                  "example": "N",
+                  "type": "string"
+                },
+                "track_Info": {
+                  "description": "轨迹信息",
+                  "properties": {
+                    "IsSignature": {
+                      "description": "是否购买签名服务",
+                      "example": "true",
+                      "title": "",
+                      "type": "string",
+                      "x-go-type": "FlexBool"
                     },
-                    "type": "array"
-                  },
-                  "actual_weight": {
-                    "description": "运单实际重量",
-                    "example": "0.61",
-                    "type": "number"
-                  },
-                  "channel_code": {
-                    "description": "服务渠道编码",
-                    "example": "NO-HELTHJEM",
-                    "type": "string"
-                  },
-                  "check_in_time": {
-                    "description": "签入时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "2021-10-12T11:33:26. 562Z",
-                    "type": "string"
-                  },
-                  "check_out_time": {
-                    "description": "签出时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "2021-10-12T11:33:26. 562Z",
-                    "type": "string"
-                  },
-                  "customer_code": {
-                    "description": "客户编码",
-                    "example": "F00ITDDT01",
-                    "type": "string"
-                  },
-                  "customer_order_number": {
-                    "description": "客户订单号",
-                    "example": "TEST292120749015362482",
-                    "type": "string"
-                  },
-                  "destination_code": {
-                    "description": "目的地编码",
-                    "example": "CN",
-                    "type": "string"
-                  },
-                  "interval_day": {
-                    "description": "妥投时效（非工作日天数）",
-                    "example": "0",
-                    "type": "number"
-                  },
-                  "interval_work_day": {
-                    "description": "妥投时效（工作日天数",
-                    "example": "0",
-                    "type": "number"
-                  },
-                  "last_mile_name": {
-                    "description": "末端服务商名称",
-                    "example": "Cacesa南美专线",
-                    "language": "是",
-                    "type": "string"
-                  },
-                  "last_mile_site": {
-                    "description": "末端服务商网站",
-                    "example": "https://www.cacesapostal.com/",
-                    "type": "string"
-                  },
-                  "origin_code": {
-                    "description": "始发地编码",
-                    "example": "BE",
-                    "type": "string"
-                  },
-                  "phone_number": {
-                    "description": "末端服务商联系电话",
-                    "example": "999-999999",
-                    "type": "string"
-                  },
-                  "pick_up_time": {
-                    "description": "揽收时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                    "example": "2021-10-12T11:33:26. 562Z",
-                    "type": "string"
-                  },
-                  "pod_url": {
-                    "description": "签收证明文件Url链接地址",
-                    "example": "http://tst.com",
-                    "title": "",
-                    "type": "string"
-                  },
-                  "pod_urls": {
-                    "description": "签收证明文件Url链接地址集合",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "postal_code": {
-                    "description": "邮政编码",
-                    "example": "48455",
-                    "type": "string"
-                  },
-                  "product_code": {
-                    "description": "物流产品编码",
-                    "example": "THPHR",
-                    "type": "string"
-                  },
-                  "product_name": {
-                    "description": "物流产品名称",
-                    "example": "云途全球专线挂号（特惠带电）",
-                    "language": "是",
-                    "type": "string"
-                  },
-                  "track_events": {
-                    "description": "轨迹明细信息",
-                    "example": "",
-                    "properties": {
-                      "IsSignature": {
-                        "description": "是否购买签名服务",
-                        "example": "true",
-                        "title": "",
+                    "SignatureUrls": {
+                      "description": "付费-签名服务-podUrls集合",
+                      "items": {
                         "type": "string"
                       },
-                      "SignatureUrls": {
-                        "description": "付费-签名服务-podUrls集合",
-                        "title": "",
+                      "type": "array"
+                    },
+                    "actual_weight": {
+                      "description": "运单实际重量",
+                      "example": "0.61",
+                      "type": "number"
+                    },
+                    "channel_code": {
+                      "description": "服务渠道编码",
+                      "example": "NO-HELTHJEM",
+                      "type": "string"
+                    },
+                    "check_in_time": {
+                      "description": "签入时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "2021-10-12T11:33:26. 562Z",
+                      "type": "string"
+                    },
+                    "check_out_time": {
+                      "description": "签出时间; 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "2021-10-12T11:33:26. 562Z",
+                      "type": "string"
+                    },
+                    "customer_code": {
+                      "description": "客户编码",
+                      "example": "F00ITDDT01",
+                      "type": "string"
+                    },
+                    "customer_order_number": {
+                      "description": "客户订单号",
+                      "example": "TEST292120749015362482",
+                      "type": "string"
+                    },
+                    "destination_code": {
+                      "description": "目的地编码",
+                      "example": "CN",
+                      "type": "string"
+                    },
+                    "interval_day": {
+                      "description": "妥投时效（非工作日天数）",
+                      "example": "0",
+                      "type": "number"
+                    },
+                    "interval_work_day": {
+                      "description": "妥投时效（工作日天数",
+                      "example": "0",
+                      "type": "number"
+                    },
+                    "last_mile_name": {
+                      "description": "末端服务商名称",
+                      "example": "Cacesa南美专线",
+                      "language": "是",
+                      "type": "string"
+                    },
+                    "last_mile_site": {
+                      "description": "末端服务商网站",
+                      "example": "https://www.cacesapostal.com/",
+                      "type": "string"
+                    },
+                    "origin_code": {
+                      "description": "始发地编码",
+                      "example": "BE",
+                      "type": "string"
+                    },
+                    "phone_number": {
+                      "description": "末端服务商联系电话",
+                      "example": "999-999999",
+                      "type": "string"
+                    },
+                    "pick_up_time": {
+                      "description": "揽收时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                      "example": "2021-10-12T11:33:26. 562Z",
+                      "type": "string"
+                    },
+                    "pod_url": {
+                      "description": "签收证明文件Url链接地址",
+                      "example": "http://tst.com",
+                      "title": "",
+                      "type": "string"
+                    },
+                    "pod_urls": {
+                      "description": "签收证明文件Url链接地址集合",
+                      "items": {
                         "type": "string"
                       },
-                      "node_labels": {
-                        "description": "轨迹节点标签集合",
+                      "type": "array"
+                    },
+                    "postal_code": {
+                      "description": "邮政编码",
+                      "example": "48455",
+                      "type": "string"
+                    },
+                    "product_code": {
+                      "description": "物流产品编码",
+                      "example": "THPHR",
+                      "type": "string"
+                    },
+                    "product_name": {
+                      "description": "物流产品名称",
+                      "example": "云途全球专线挂号（特惠带电）",
+                      "language": "是",
+                      "type": "string"
+                    },
+                    "track_events": {
+                      "description": "轨迹事件列表",
+                      "items": {
+                        "example": "",
                         "properties": {
-                          "label_code": {
-                            "description": "轨迹节点标签编码",
-                            "type": "string"
-                          },
-                          "label_name": {
-                            "description": "轨迹节点标签名称",
-                            "language": "是",
-                            "type": "string"
-                          },
-                          "label_name_en": {
-                            "description": "轨迹节点标签英文名称",
+                          "IsSignature": {
+                            "description": "是否购买签名服务",
+                            "example": "true",
                             "title": "",
+                            "type": "string",
+                            "x-go-type": "FlexBool"
+                          },
+                          "SignatureUrls": {
+                            "description": "签名服务 URL 集合",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "node_labels": {
+                            "description": "轨迹节点标签集合",
+                            "items": {
+                              "properties": {
+                                "label_code": {
+                                  "description": "轨迹节点标签编码",
+                                  "type": "string"
+                                },
+                                "label_name": {
+                                  "description": "轨迹节点标签名称",
+                                  "language": "是",
+                                  "type": "string"
+                                },
+                                "label_name_en": {
+                                  "description": "轨迹节点标签英文名称",
+                                  "title": "",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "pod_url": {
+                            "description": "签收证明文件Url链接地址",
+                            "example": "http://tst.com",
+                            "type": "string"
+                          },
+                          "pod_urls": {
+                            "description": "签收证明文件Url链接地址集合",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "process_city": {
+                            "description": "轨迹发生城市",
+                            "example": "FRANKLIN PARK",
+                            "type": "string"
+                          },
+                          "process_content": {
+                            "description": "轨迹内容",
+                            "example": "Shipment information received",
+                            "type": "string"
+                          },
+                          "process_country": {
+                            "description": "轨迹发生国家/地区",
+                            "example": "US",
+                            "type": "string"
+                          },
+                          "process_location": {
+                            "description": "轨迹发生地",
+                            "example": "FRANKLIN PARK, IL 60131",
+                            "type": "string"
+                          },
+                          "process_province": {
+                            "description": "轨迹发生省/州",
+                            "example": "IL",
+                            "type": "string"
+                          },
+                          "process_time": {
+                            "description": "轨迹发生时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                            "example": "2021-10-12T11:33:26. 562Z",
+                            "type": "string"
+                          },
+                          "process_utc_time": {
+                            "description": "轨迹发生utc时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
+                            "example": "2021-10-12T11:33:26. 562Z",
+                            "type": "string"
+                          },
+                          "track_node_code": {
+                            "description": "轨迹节点代码",
+                            "example": "ORDER_CREATION",
+                            "remark": "<a href='https://open.yunexpress.cn/openApi/doc?type=article&mid=1651108581694787586&pid=1651110196908675073&id=1830874950966210562'>轨迹节点表</a>",
+                            "type": "string"
+                          },
+                          "track_node_description": {
+                            "description": "轨迹节点描述",
+                            "example": "oder cerated",
                             "type": "string"
                           }
                         },
                         "type": "object"
                       },
-                      "pod_url": {
-                        "description": "签收证明文件Url链接地址",
-                        "example": "http://tst.com",
-                        "type": "string"
-                      },
-                      "pod_urls": {
-                        "description": "签收证明文件Url链接地址集合",
-                        "items": {
-                          "type": "string"
-                        },
-                        "type": "array"
-                      },
-                      "process_city": {
-                        "description": "轨迹发生城市",
-                        "example": "FRANKLIN PARK",
-                        "type": "string"
-                      },
-                      "process_content": {
-                        "description": "轨迹内容",
-                        "example": "Shipment information received",
-                        "type": "string"
-                      },
-                      "process_country": {
-                        "description": "轨迹发生国家/地区",
-                        "example": "US",
-                        "type": "string"
-                      },
-                      "process_location": {
-                        "description": "轨迹发生地",
-                        "example": "FRANKLIN PARK, IL 60131",
-                        "type": "string"
-                      },
-                      "process_province": {
-                        "description": "轨迹发生省/州",
-                        "example": "IL",
-                        "type": "string"
-                      },
-                      "process_time": {
-                        "description": "轨迹发生时间；格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                        "example": "2021-10-12T11:33:26. 562Z",
-                        "type": "string"
-                      },
-                      "process_utc_time": {
-                        "description": "轨迹发生utc时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'， 示例： 2022-11-01T11:33:26.562Z",
-                        "example": "2021-10-12T11:33:26. 562Z",
-                        "type": "string"
-                      },
-                      "track_node_code": {
-                        "description": "轨迹节点代码",
-                        "example": "ORDER_CREATION",
-                        "remark": "<a href='https://open.yunexpress.cn/openApi/doc?type=article&mid=1651108581694787586&pid=1651110196908675073&id=1830874950966210562'>轨迹节点表</a>",
-                        "type": "string"
-                      },
-                      "track_node_description": {
-                        "description": "轨迹节点描述",
-                        "example": "oder cerated",
-                        "type": "string"
-                      }
+                      "type": "array"
                     },
-                    "type": "object"
+                    "tracking_number": {
+                      "description": "末端服务商单号(跟踪号)",
+                      "example": "9876543210123456",
+                      "type": "string"
+                    },
+                    "waybill_number": {
+                      "description": "云途运单号",
+                      "example": "YT2229521272164446",
+                      "type": "string"
+                    }
                   },
-                  "tracking_number": {
-                    "description": "末端服务商单号(跟踪号)",
-                    "example": "9876543210123456",
-                    "type": "string"
-                  },
-                  "waybill_number": {
-                    "description": "云途运单号",
-                    "example": "YT2229521272164446",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "channel_code",
-                  "product_code",
-                  "waybill_number"
-                ],
-                "type": "object"
-              }
+                  "required": [
+                    "channel_code",
+                    "product_code",
+                    "waybill_number"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "order_number",
+                "package_status"
+              ],
+              "type": "object"
             },
-            "required": [
-              "order_number",
-              "package_status"
-            ],
-            "type": "object"
+            "type": "array"
           },
           "success": {
             "description": "响应成功标识（true：成功，false：失败）",
@@ -9146,7 +9185,10 @@
                     },
                     "query_type": {
                       "description": "单号查询模式集合， 枚举值 C：订单号 Y：运单号 T：跟踪号",
-                      "type": "string"
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "subscribe_time": {
                       "description": "订阅时间； 格式： yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
@@ -10587,7 +10629,8 @@
                     "declared_value": {
                       "description": "申报价值",
                       "example": "16.06",
-                      "type": "number"
+                      "type": "number",
+                      "x-go-type": "FlexFloat64"
                     },
                     "destination_country": {
                       "description": "目的国家",
@@ -12027,41 +12070,51 @@
         "properties": {
           "result": {
             "description": "成功响应详情信息，(异常响应时该字段为空)",
-            "items": {
-              "properties": {
-                "country_code": {
-                  "description": "国家/地区二字简码",
-                  "example": "AD",
-                  "type": "string"
+            "properties": {
+              "list": {
+                "description": "国家/地区列表",
+                "items": {
+                  "properties": {
+                    "country_code": {
+                      "description": "国家/地区二字简码",
+                      "example": "AD",
+                      "type": "string"
+                    },
+                    "country_code_three": {
+                      "description": "国家/地区三字简码",
+                      "example": "AND",
+                      "type": "string"
+                    },
+                    "country_name": {
+                      "description": "国家/地区(根据语言编码参数返回对应语言)",
+                      "example": "安道尔",
+                      "language": "是",
+                      "type": "string"
+                    },
+                    "country_number": {
+                      "description": "国家/地区数字码",
+                      "example": "20",
+                      "type": "string",
+                      "x-go-type": "FlexInt64"
+                    },
+                    "international_code": {
+                      "description": "国际区号",
+                      "example": "376",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "country_name"
+                  ],
+                  "type": "object"
                 },
-                "country_code_three": {
-                  "description": "国家/地区三字简码",
-                  "example": "AND",
-                  "type": "string"
-                },
-                "country_name": {
-                  "description": "国家/地区(根据语言编码参数返回对应语言)",
-                  "example": "安道尔",
-                  "language": "是",
-                  "type": "string"
-                },
-                "country_number": {
-                  "description": "国家/地区数字码",
-                  "example": "20",
-                  "type": "string"
-                },
-                "international_code": {
-                  "description": "国际区号",
-                  "example": "376",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "country_name"
-              ],
-              "type": "object"
+                "type": "array"
+              }
             },
-            "type": "array"
+            "required": [
+              "list"
+            ],
+            "type": "object"
           },
           "success": {
             "description": "响应成功标识（true：成功，false：失败）",
@@ -13969,7 +14022,8 @@
               "ioss_status": {
                 "description": "IOSS状态 1通过 3待审核",
                 "title": "",
-                "type": "string"
+                "type": "string",
+                "x-go-type": "FlexString"
               }
             },
             "type": "object"
@@ -14930,6 +14984,10 @@
                 "title": "",
                 "type": "string"
               },
+              "collect_endtime": {
+                "description": "揽收结束时间",
+                "type": "string"
+              },
               "collect_starttime": {
                 "constraint": "<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>",
                 "description": "揽收开始时间（对应揽收日期）\"临时字段，优先对接collect_date\"",
@@ -15395,6 +15453,10 @@
             ],
             "type": "object"
           },
+          "reference_id": {
+            "description": "参考号",
+            "type": "string"
+          },
           "sender": {
             "description": "发件人",
             "properties": {
@@ -15823,6 +15885,77 @@
                 },
                 "type": "object"
               },
+              "delivery_info": {
+                "constraint": "",
+                "description": "交货信息",
+                "properties": {
+                  "collect_address": {
+                    "constraint": "长度：0-500",
+                    "description": "揽收地址",
+                    "example": "",
+                    "maxLength": 500,
+                    "minLength": 0,
+                    "type": "string"
+                  },
+                  "collect_address_code": {
+                    "constraint": "长度：0-50 (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询揽收地址（仓库）</a>)",
+                    "description": "揽收地址代码",
+                    "example": "C002",
+                    "maxLength": 50,
+                    "minLength": 0,
+                    "type": "string"
+                  },
+                  "collect_date": {
+                    "constraint": "<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>",
+                    "description": "揽收开始时间（对应揽收日期）",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "collect_starttime": {
+                    "constraint": "<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>",
+                    "description": "揽收开始时间（对应揽收日期）\"临时字段，优先对接collect_date\"",
+                    "example": "",
+                    "type": "string"
+                  },
+                  "collect_warehouse": {
+                    "constraint": "长度：0-500  (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253099'>查询交货仓库</a>)",
+                    "description": "交货仓库（交货类型为客户自送需填写）",
+                    "example": "",
+                    "maxLength": 500,
+                    "minLength": 0,
+                    "type": "string"
+                  },
+                  "collect_warehouse_code": {
+                    "constraint": "长度：0-50  (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253099'>查询交货仓库代码</a>)",
+                    "description": "交货仓库代码",
+                    "example": "C001",
+                    "maxLength": 50,
+                    "minLength": 0,
+                    "type": "string"
+                  },
+                  "delivery_type": {
+                    "constraint": "枚举:1,2  枚举备注：1-云途揽收 2-自送",
+                    "description": "交货类型",
+                    "enum": [
+                      1,
+                      2
+                    ],
+                    "enumDesc": "1-云途揽收 2-自送",
+                    "example": "1",
+                    "type": "integer"
+                  },
+                  "warehouse_time": {
+                    "constraint": "",
+                    "description": "入仓时间 UTC 0时区(delivery_type=2，需传值)",
+                    "example": "2026-01-10T15:00:00.000Z",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "delivery_type"
+                ],
+                "type": "object"
+              },
               "packages": {
                 "description": "订单包裹信息",
                 "items": {
@@ -15883,7 +16016,8 @@
                           },
                           "quantity": {
                             "description": "数量",
-                            "type": "string"
+                            "type": "string",
+                            "x-go-type": "FlexInt64"
                           },
                           "quantity_unit": {
                             "description": "数量单位",
@@ -15895,11 +16029,13 @@
                           },
                           "unit_price": {
                             "description": "单价",
-                            "type": "string"
+                            "type": "string",
+                            "x-go-type": "FlexFloat64"
                           },
                           "unit_weight": {
                             "description": "单重",
-                            "type": "string"
+                            "type": "string",
+                            "x-go-type": "FlexFloat64"
                           }
                         },
                         "type": "object"
@@ -15997,6 +16133,62 @@
                   },
                   "province": {
                     "description": "省州",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "sender": {
+                "description": "发件人",
+                "properties": {
+                  "city": {
+                    "description": "发件人城市",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "company_cn": {
+                    "description": "发件人公司中文名",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "company_en": {
+                    "description": "发件人公司英文名",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "country_code": {
+                    "description": "发件人国家代码",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "email": {
+                    "description": "发件人邮箱",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "发件人姓名",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "phone_number": {
+                    "description": "发件人电话",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "post_code": {
+                    "description": "发件人邮编",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "province": {
+                    "description": "发件人省",
+                    "title": "",
+                    "type": "string"
+                  },
+                  "street": {
+                    "description": "发件人地址",
+                    "title": "",
                     "type": "string"
                   }
                 },
@@ -16234,38 +16426,45 @@
             "type": "string"
           },
           "result": {
-            "description": "成功响应详细信息（异常响应时该字段为空）",
-            "items": {
-              "properties": {
-                "last_mile_code": {
-                  "description": "末端派送商代码",
-                  "type": "string"
+            "properties": {
+              "carriers": {
+                "description": "末端派送商信息集合",
+                "items": {
+                  "properties": {
+                    "last_mile_code": {
+                      "description": "末端派送商代码",
+                      "type": "string"
+                    },
+                    "last_mile_name": {
+                      "description": "末端派送商名称",
+                      "type": "string"
+                    },
+                    "last_mile_site": {
+                      "description": "末端派送商官网",
+                      "type": "string"
+                    },
+                    "phone_number": {
+                      "description": "末端派送商联系电话",
+                      "type": "string"
+                    },
+                    "tracking_number": {
+                      "description": "末端派送商单号",
+                      "type": "string"
+                    },
+                    "waybill_number": {
+                      "description": "运单号",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 },
-                "last_mile_name": {
-                  "description": "末端派送商名称",
-                  "type": "string"
-                },
-                "last_mile_site": {
-                  "description": "末端派送商官网",
-                  "type": "string"
-                },
-                "phone_number": {
-                  "description": "末端派送商联系电话",
-                  "type": "string"
-                },
-                "tracking_number": {
-                  "description": "末端派送商单号",
-                  "type": "string"
-                },
-                "waybill_number": {
-                  "description": "运单号",
-                  "type": "string"
-                }
-              },
-              "type": "object"
+                "type": "array"
+              }
             },
-            "remark": "item 类型：object",
-            "type": "array"
+            "required": [
+              "carriers"
+            ],
+            "type": "object"
           },
           "success": {
             "description": "响应成功标识（true：成功，false：失败）",
@@ -18545,7 +18744,8 @@
             "example": "3",
             "maximum": 3,
             "minimum": 1,
-            "type": "integer"
+            "type": "integer",
+            "x-go-type": "FlexInt64"
           }
         },
         "required": [
@@ -19796,6 +19996,123 @@
       "paramValue": "accept",
       "toTxt": "",
       "toUrl": ""
+    }
+  ],
+  "corrections": [
+    {
+      "method": "ListCountries",
+      "note": "schema result 改为文档示例中的 {list:[...]} 结构；country_number 使用 FlexInt64 兼容数字/字符串",
+      "service": "Basic"
+    },
+    {
+      "method": "GetOrderInfo",
+      "note": "sensitive_type 使用 FlexString 兼容示例数字 0 与字符串枚举 W/D/F/L",
+      "service": "Direct"
+    },
+    {
+      "method": "GetLastMile",
+      "note": "waybill_numbers 按示例与 B2B 同类接口改为字符串数组；response.result 改为 {carriers:[...]} 对象",
+      "service": "Direct"
+    },
+    {
+      "method": "SelectSolution",
+      "note": "schema result 改为示例中的方案对象数组",
+      "service": "Issue"
+    },
+    {
+      "method": "GetAllTrack",
+      "note": "schema result 改为示例中的数组结构（原 object 作为 items）",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetTrack",
+      "note": "schema result 改为示例中的数组结构（原 object 作为 items）",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetSubscribeByOrderData",
+      "note": "query_type 使用 FlexString 兼容示例数字与字符串枚举",
+      "service": "Tracking"
+    },
+    {
+      "method": "ListBillDetails",
+      "note": "declared_value 使用 FlexFloat64 兼容示例字符串与数字",
+      "service": "Fee"
+    },
+    {
+      "method": "RegisterIOSS",
+      "note": "ioss_status 使用 FlexString 兼容示例数字与字符串状态",
+      "service": "Basic"
+    },
+    {
+      "method": "GetOrderInfo",
+      "note": "申报数量使用 FlexInt64 兼容示例数字与 Schema 字符串",
+      "service": "B2B"
+    },
+    {
+      "method": "GetLastMile",
+      "note": "schema result 改为示例中的 {carriers:[...]} 对象",
+      "service": "B2B"
+    },
+    {
+      "method": "ReForecast",
+      "note": "request 申报数量使用 FlexInt64 兼容示例字符串与 Schema 整数",
+      "service": "Issue"
+    },
+    {
+      "method": "Operate",
+      "note": "request type 使用 FlexInt64 兼容示例字符串与 Schema 整数",
+      "service": "Return"
+    },
+    {
+      "method": "GetIssueOrderDetail",
+      "note": "responseExample 为文档脏数据（顶层数组），保留原文并标记 responseExampleIssue，解码测试跳过",
+      "service": "Issue"
+    },
+    {
+      "method": "GetTrack",
+      "note": "track_Info.IsSignature 使用 FlexBool 兼容布尔/字符串",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetAllTrack",
+      "note": "track_Info.IsSignature 使用 FlexBool 兼容布尔/字符串",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetTrack",
+      "note": "track_events 按示例改为数组结构（原 object 作为 items）",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetSubscribeByOrderData",
+      "note": "query_type 按示例改为字符串数组（查询模式集合）",
+      "service": "Tracking"
+    },
+    {
+      "method": "ReForecast",
+      "note": "request unit_price/unit_weight 使用 FlexFloat64 兼容示例字符串与数字",
+      "service": "Issue"
+    },
+    {
+      "method": "GetOrderInfo",
+      "note": "unit_price/unit_weight 使用 FlexFloat64；补充示例中的 result.delivery_info 结构与 CreateOrder 交货信息一致",
+      "service": "B2B"
+    },
+    {
+      "method": "CreateOrder",
+      "note": "补充示例中出现的 request.reference_id 与 delivery_info.collect_endtime 字段",
+      "service": "B2B"
+    },
+    {
+      "method": "GetTrack",
+      "note": "track_events[].SignatureUrls 改为字符串数组；node_labels 按示例改为标签对象数组",
+      "service": "Tracking"
+    },
+    {
+      "method": "GetOrderInfo",
+      "note": "示例中的 result.sender 与顶层 sender Schema 合并保留，生成 Result.Sender 与 Sender 字段",
+      "service": "B2B"
     }
   ],
   "environments": {

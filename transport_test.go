@@ -500,6 +500,11 @@ func TestDo_RawValidation(t *testing.T) {
 	if _, err := c.Do(context.Background(), RawRequest{Method: http.MethodGet, Path: "no-slash"}); err == nil {
 		t.Fatal("expected error for relative path")
 	}
+	for _, badPath := range []string{"/v1/x y", "/v1/x#frag", "/v1/x?q=1", "/v1/x\n"} {
+		if _, err := c.Do(context.Background(), RawRequest{Method: http.MethodGet, Path: badPath}); err == nil {
+			t.Fatalf("expected error for invalid path %q", badPath)
+		}
+	}
 }
 
 func TestDefaultHTTPClientDoesNotFollowRedirects(t *testing.T) {

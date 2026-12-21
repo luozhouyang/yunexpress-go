@@ -26,12 +26,19 @@ type B2BGetLastMileRequest struct {
 // B2BGetLastMileResponse is the response payload for B2B.GetLastMile.
 type B2BGetLastMileResponse struct {
 	Envelope
-	// Result holds the result payload: 成功响应详细信息（异常响应时该字段为空）.
-	Result []B2BGetLastMileResultItem `json:"result,omitempty"`
+	// Result holds the result payload.
+	Result *B2BGetLastMileResult `json:"result,omitempty"`
 }
 
-// B2BGetLastMileResultItem is the result model for B2B.GetLastMile.
-type B2BGetLastMileResultItem struct {
+// B2BGetLastMileResult is the result model for B2B.GetLastMile.
+type B2BGetLastMileResult struct {
+	// Carriers 末端派送商信息集合
+	// Required: true.
+	Carriers []B2BGetLastMileResultCarriersItem `json:"carriers,omitempty"`
+}
+
+// B2BGetLastMileResultCarriersItem is a model for B2B.GetLastMile.
+type B2BGetLastMileResultCarriersItem struct {
 	// LastMileCode 末端派送商代码
 	LastMileCode *string `json:"last_mile_code,omitempty"`
 	// LastMileName 末端派送商名称
@@ -58,6 +65,8 @@ type B2BGetOrderInfoResponse struct {
 	Envelope
 	// Result holds the result payload: 成功响应详情信息，（异常响应时该字段为空）.
 	Result *B2BGetOrderInfoResult `json:"result,omitempty"`
+	// Sender holds the sender payload: 发件人.
+	Sender *B2BGetOrderInfoSender `json:"sender,omitempty"`
 }
 
 // B2BGetOrderInfoResult is the result model for B2B.GetOrderInfo.
@@ -70,6 +79,8 @@ type B2BGetOrderInfoResult struct {
 	CustomerOrderNumber *string `json:"customer_order_number,omitempty"`
 	// Delivery 交货信息
 	Delivery *B2BGetOrderInfoResultDelivery `json:"delivery,omitempty"`
+	// DeliveryInfo 交货信息
+	DeliveryInfo *B2BGetOrderInfoResultDeliveryInfo `json:"delivery_info,omitempty"`
 	// Packages 订单包裹信息
 	Packages []B2BGetOrderInfoResultPackagesItem `json:"packages,omitempty"`
 	// Pieces 件数
@@ -78,6 +89,8 @@ type B2BGetOrderInfoResult struct {
 	ProductCode *string `json:"product_code,omitempty"`
 	// Receiver 订单收件人
 	Receiver *B2BGetOrderInfoResultReceiver `json:"receiver,omitempty"`
+	// Sender 发件人
+	Sender *B2BGetOrderInfoResultSender `json:"sender,omitempty"`
 	// SizeUnit 包裹尺寸单位 只会返回CM
 	SizeUnit *string `json:"size_unit,omitempty"`
 	// Status 订单状态
@@ -103,6 +116,34 @@ type B2BGetOrderInfoResultDelivery struct {
 	// DeliveryType 交货类型 1-云途揽收 2-自送
 	DeliveryType *string `json:"delivery_type,omitempty"`
 	// WarehouseTime 入仓时间（UTC 0时区）
+	WarehouseTime *string `json:"warehouse_time,omitempty"`
+}
+
+// B2BGetOrderInfoResultDeliveryInfo is a model for B2B.GetOrderInfo.
+type B2BGetOrderInfoResultDeliveryInfo struct {
+	// CollectAddress 揽收地址
+	// Constraint: 长度：0-500
+	CollectAddress *string `json:"collect_address,omitempty"`
+	// CollectAddressCode 揽收地址代码
+	// Constraint: 长度：0-50 (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询揽收地址（仓库）</a>)
+	CollectAddressCode *string `json:"collect_address_code,omitempty"`
+	// CollectDate 揽收开始时间（对应揽收日期）
+	// Constraint: <a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>
+	CollectDate *string `json:"collect_date,omitempty"`
+	// CollectStarttime 揽收开始时间（对应揽收日期）"临时字段，优先对接collect_date"
+	// Constraint: <a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>
+	CollectStarttime *string `json:"collect_starttime,omitempty"`
+	// CollectWarehouse 交货仓库（交货类型为客户自送需填写）
+	// Constraint: 长度：0-500 (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253099'>查询交货仓库</a>)
+	CollectWarehouse *string `json:"collect_warehouse,omitempty"`
+	// CollectWarehouseCode 交货仓库代码
+	// Constraint: 长度：0-50 (<a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253099'>查询交货仓库代码</a>)
+	CollectWarehouseCode *string `json:"collect_warehouse_code,omitempty"`
+	// DeliveryType 交货类型
+	// Required: true.
+	// Constraint: 枚举:1,2 枚举备注：1-云途揽收 2-自送
+	DeliveryType int64 `json:"delivery_type,omitempty"`
+	// WarehouseTime 入仓时间 UTC 0时区(delivery_type=2，需传值)
 	WarehouseTime *string `json:"warehouse_time,omitempty"`
 }
 
@@ -151,15 +192,15 @@ type B2BGetOrderInfoResultPackagesItemDeclarationInfoItem struct {
 	// Purpose 用途
 	Purpose *string `json:"purpose,omitempty"`
 	// Quantity 数量
-	Quantity *string `json:"quantity,omitempty"`
+	Quantity *FlexInt64 `json:"quantity,omitempty"`
 	// QuantityUnit 数量单位
 	QuantityUnit *string `json:"quantity_unit,omitempty"`
 	// Remark 备注
 	Remark *string `json:"remark,omitempty"`
 	// UnitPrice 单价
-	UnitPrice *string `json:"unit_price,omitempty"`
+	UnitPrice *FlexFloat64 `json:"unit_price,omitempty"`
 	// UnitWeight 单重
-	UnitWeight *string `json:"unit_weight,omitempty"`
+	UnitWeight *FlexFloat64 `json:"unit_weight,omitempty"`
 }
 
 // B2BGetOrderInfoResultReceiver is a model for B2B.GetOrderInfo.
@@ -186,6 +227,54 @@ type B2BGetOrderInfoResultReceiver struct {
 	PostalCode *string `json:"postal_code,omitempty"`
 	// Province 省州
 	Province *string `json:"province,omitempty"`
+}
+
+// B2BGetOrderInfoResultSender is a model for B2B.GetOrderInfo.
+type B2BGetOrderInfoResultSender struct {
+	// City 发件人城市
+	City *string `json:"city,omitempty"`
+	// CompanyCn 发件人公司中文名
+	CompanyCn *string `json:"company_cn,omitempty"`
+	// CompanyEn 发件人公司英文名
+	CompanyEn *string `json:"company_en,omitempty"`
+	// CountryCode 发件人国家代码
+	CountryCode *string `json:"country_code,omitempty"`
+	// Email 发件人邮箱
+	Email *string `json:"email,omitempty"`
+	// Name 发件人姓名
+	Name *string `json:"name,omitempty"`
+	// PhoneNumber 发件人电话
+	PhoneNumber *string `json:"phone_number,omitempty"`
+	// PostCode 发件人邮编
+	PostCode *string `json:"post_code,omitempty"`
+	// Province 发件人省
+	Province *string `json:"province,omitempty"`
+	// Street 发件人地址
+	Street *string `json:"street,omitempty"`
+}
+
+// B2BGetOrderInfoSender is the result model for B2B.GetOrderInfo.
+type B2BGetOrderInfoSender struct {
+	// City 发件人城市
+	City *string `json:"city,omitempty"`
+	// CompanyCn 发件人公司中文名
+	CompanyCn *string `json:"company_cn,omitempty"`
+	// CompanyEn 发件人公司英文名
+	CompanyEn *string `json:"company_en,omitempty"`
+	// CountryCode 发件人国家代码
+	CountryCode *string `json:"country_code,omitempty"`
+	// Email 发件人邮箱
+	Email *string `json:"email,omitempty"`
+	// Name 发件人姓名
+	Name *string `json:"name,omitempty"`
+	// PhoneNumber 发件人电话
+	PhoneNumber *string `json:"phone_number,omitempty"`
+	// PostCode 发件人邮编
+	PostCode *string `json:"post_code,omitempty"`
+	// Province 发件人省
+	Province *string `json:"province,omitempty"`
+	// Street 发件人地址
+	Street *string `json:"street,omitempty"`
 }
 
 // B2BHoldOrderRequest is the request body for B2B.HoldOrder.
@@ -403,6 +492,8 @@ type CreateOrderRequest struct {
 	// Receiver 订单收件人
 	// Required: true.
 	Receiver *CreateOrderRequestReceiver `json:"receiver,omitempty"`
+	// ReferenceID 参考号
+	ReferenceID *string `json:"reference_id,omitempty"`
 	// Sender 发件人
 	Sender *CreateOrderRequestSender `json:"sender,omitempty"`
 	// SourceCode 订单来源代码
@@ -421,6 +512,8 @@ type CreateOrderRequestDeliveryInfo struct {
 	// CollectDate 揽收开始时间（对应揽收日期）
 	// Constraint: <a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>
 	CollectDate *string `json:"collect_date,omitempty"`
+	// CollectEndtime 揽收结束时间
+	CollectEndtime *string `json:"collect_endtime,omitempty"`
 	// CollectStarttime 揽收开始时间（对应揽收日期）"临时字段，优先对接collect_date"
 	// Constraint: <a href='https://open.yunexpress.cn/openApi/doc?type=dict&category=102&classify=63&id=1860940741086253106'>查询可揽收日期</a>
 	CollectStarttime *string `json:"collect_starttime,omitempty"`

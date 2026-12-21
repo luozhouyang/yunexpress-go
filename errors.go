@@ -4,11 +4,27 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
 
 const maxErrorBodyBytes = 4096
+
+// sensitiveKVPattern redacts values that look like credentials in raw error
+// bodies or messages before they are stored on error values.
+var sensitiveKVPattern = regexp.MustCompile(`(?i)("?(?:appsecret|sourcekey|accesstoken|token|sign)"?\s*[:=]\s*"?)([^",\s}]+)`)
+
+func redactSensitive(s string) string {
+	if s == "" {
+		return s
+	}
+	return sensitiveKVPattern.ReplaceAllString(s, "${1}[REDACTED]")
+}
+
+func sanitizeErrorBody(s string) string {
+	return redactSensitive(truncateText(s, maxErrorBodyBytes))
+}
 
 var (
 	// ErrMissingConfig is returned when a required configuration field is empty.

@@ -152,8 +152,11 @@ func TestSandbox_ListCountries(t *testing.T) {
 		t.Fatal("Basic.ListCountries returned nil response")
 	}
 	assertSandboxEnvelope(t, "Basic.ListCountries", resp.Success, resp.Code, resp.Message)
-	if len(resp.Result) == 0 {
-		t.Fatal("Basic.ListCountries returned an empty result")
+	if resp.Result == nil || len(resp.Result.List) == 0 {
+		t.Fatal("Basic.ListCountries returned an empty result list")
+	}
+	if resp.Result.List[0].CountryName == "" {
+		t.Fatalf("Basic.ListCountries first item has empty country_name: %+v", resp.Result.List[0])
 	}
 }
 
@@ -311,11 +314,11 @@ func TestSandbox_CreatePackage_GetOrderInfo_Cancel(t *testing.T) {
 
 func TestSandbox_GetOrderLabel(t *testing.T) {
 	skipIfSandboxDisabled(t, t.Name())
+	client := newSandboxClient(t)
 	orderNumber := strings.TrimSpace(os.Getenv("YUNEXPRESS_SANDBOX_ORDER_NUMBER"))
 	if orderNumber == "" {
 		t.Skip("YUNEXPRESS_SANDBOX_ORDER_NUMBER is not set; skipping label test")
 	}
-	client := newSandboxClient(t)
 	ctx := sandboxContext(t)
 
 	resp, err := client.Direct.GetOrderLabel(ctx, &GetOrderLabelRequest{

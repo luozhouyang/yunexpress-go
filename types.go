@@ -109,6 +109,7 @@ type Envelope struct {
 	Success   *bool      `json:"success,omitempty"`
 	Code      FlexString `json:"code,omitempty"`
 	Message   string     `json:"msg,omitempty"`
+	Masg      string     `json:"masg,omitempty"` // documented typo variant of msg on some endpoints
 	RequestID string     `json:"request_id,omitempty"`
 	Detail    any        `json:"detail,omitempty"`
 }
@@ -117,4 +118,136 @@ type Envelope struct {
 // structs whose fields are pointers.
 func Ptr[T any](v T) *T {
 	return &v
+}
+
+// FlexInt64 accepts either a JSON number or a numeric string and encodes as a
+// JSON number. It is used for integer fields whose JSON representation varies
+// in the official API documentation.
+type FlexInt64 int64
+
+// UnmarshalJSON accepts number, numeric string, or null values.
+func (n *FlexInt64) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+		*n = 0
+		return nil
+	}
+	s := string(data)
+	if data[0] == '"' {
+		var str string
+		if err := json.Unmarshal(data, &str); err != nil {
+			return fmt.Errorf("yunexpress: invalid integer value: %w", err)
+		}
+		s = strings.TrimSpace(str)
+		if s == "" {
+			*n = 0
+			return nil
+		}
+	}
+	if v, err := strconv.ParseInt(s, 10, 64); err == nil {
+		*n = FlexInt64(v)
+		return nil
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || math.Trunc(f) != f {
+		return fmt.Errorf("yunexpress: invalid integer value %s", data)
+	}
+	*n = FlexInt64(int64(f))
+	return nil
+}
+
+// MarshalJSON encodes the value as a JSON number.
+func (n FlexInt64) MarshalJSON() ([]byte, error) {
+	return []byte(strconv.FormatInt(int64(n), 10)), nil
+}
+
+// String returns the decimal representation of the value.
+func (n FlexInt64) String() string {
+	return strconv.FormatInt(int64(n), 10)
+}
+
+// FlexFloat64 accepts either a JSON number or a numeric string and encodes as
+// a JSON number. It is used for numeric fields whose JSON representation
+// varies in the official API documentation.
+type FlexFloat64 float64
+
+// UnmarshalJSON accepts number, numeric string, or null values.
+func (n *FlexFloat64) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+		*n = 0
+		return nil
+	}
+	s := string(data)
+	if data[0] == '"' {
+		var str string
+		if err := json.Unmarshal(data, &str); err != nil {
+			return fmt.Errorf("yunexpress: invalid number value: %w", err)
+		}
+		s = strings.TrimSpace(str)
+		if s == "" {
+			*n = 0
+			return nil
+		}
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return fmt.Errorf("yunexpress: invalid number value %s", data)
+	}
+	*n = FlexFloat64(f)
+	return nil
+}
+
+// MarshalJSON encodes the value as a JSON number.
+func (n FlexFloat64) MarshalJSON() ([]byte, error) {
+	return json.Marshal(float64(n))
+}
+
+// String returns the decimal representation of the value.
+func (n FlexFloat64) String() string {
+	return strconv.FormatFloat(float64(n), 'f', -1, 64)
+}
+
+// FlexBool accepts a JSON boolean, string ("true"/"false"/"1"/"0"), number
+// (1/0), or null and encodes as a JSON boolean.
+type FlexBool bool
+
+// UnmarshalJSON accepts boolean, string, numeric, or null values.
+func (b *FlexBool) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+		*b = false
+		return nil
+	}
+	s := string(data)
+	if data[0] == '"' {
+		var str string
+		if err := json.Unmarshal(data, &str); err != nil {
+			return fmt.Errorf("yunexpress: invalid boolean value: %w", err)
+		}
+		s = strings.ToLower(strings.TrimSpace(str))
+	}
+	switch s {
+	case "", "false", "0":
+		*b = false
+		return nil
+	case "true", "1":
+		*b = true
+		return nil
+	default:
+		return fmt.Errorf("yunexpress: invalid boolean value %s", data)
+	}
+}
+
+// MarshalJSON encodes the value as a JSON boolean.
+func (b FlexBool) MarshalJSON() ([]byte, error) {
+	if b {
+		return []byte("true"), nil
+	}
+	return []byte("false"), nil
+}
+
+// String returns "true" or "false".
+func (b FlexBool) String() string {
+	return strconv.FormatBool(bool(b))
 }

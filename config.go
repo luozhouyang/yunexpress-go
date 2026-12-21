@@ -170,7 +170,7 @@ func trimBaseURL(raw string) (string, bool) {
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return raw, false
 	}
-	if u.User != nil {
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.Contains(raw, "?") || strings.Contains(raw, "#") {
 		return raw, false
 	}
 	scheme := strings.ToLower(u.Scheme)
@@ -184,8 +184,6 @@ func trimBaseURL(raw string) (string, bool) {
 	}
 	u.Scheme = scheme
 	u.Path = strings.TrimRight(u.Path, "/")
-	u.RawQuery = ""
-	u.Fragment = ""
 	return strings.TrimRight(u.String(), "/"), true
 }
 

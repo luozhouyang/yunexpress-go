@@ -96,8 +96,8 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
-    if len(countries.Result) > 0 {
-        fmt.Println(countries.Result[0].CountryName)
+    if countries.Result != nil && len(countries.Result.List) > 0 {
+        fmt.Println(countries.Result.List[0].CountryName)
     }
 
     // 费用服务：运费试算
@@ -172,8 +172,8 @@ func main() {
 | `SourceKey` | `string` | 是 | — | SourceKey；为空返回 `ErrMissingConfig` |
 | `BaseURL` | `string` | 否 | 按环境取 API 网关 | 自定义 API 网关地址；必须是 HTTPS（`localhost` / `127.0.0.1` / `::1` 允许 HTTP），不允许 userinfo/query |
 | `FileBaseURL` | `string` | 否 | 按环境取文件网关 | 自定义文件网关地址；校验规则同 `BaseURL` |
-| `HTTPClient` | `*http.Client` | 否 | 自动创建：`Timeout` 为 `Timeout`，重定向不跟随 | 自定义客户端时，超时与重定向行为由该客户端决定 |
-| `Timeout` | `time.Duration` | 否 | `30s` | 默认 HTTP 客户端超时；负数返回 `ErrInvalidConfig` |
+| `HTTPClient` | `*http.Client` | 否 | 自动创建：`Timeout` 为 `Timeout`，重定向不跟随 | 自定义客户端；其自身的 `Timeout` 与 `CheckRedirect` 行为仍会生效，同时 SDK 仍会应用 `Config.Timeout` 的单次请求上下文超时 |
+| `Timeout` | `time.Duration` | 否 | `30s` | 每次调用（含 token 获取与重试）的上下文截止时间，使用自定义 `HTTPClient` 时同样生效；负数返回 `ErrInvalidConfig` |
 | `AcceptLanguage` | `string` | 否 | 空（不发送请求头） | 常用值：`zh-CN` / `en-US` / `zh-HK`；影响错误消息与部分基础数据 |
 | `TokenRefreshSkew` | `time.Duration` | 否 | `60s` | token 提前刷新量；负数返回 `ErrInvalidConfig`；若 token 有效期不大于 skew，则提前量为有效期的一半 |
 
@@ -203,7 +203,8 @@ func main() {
 
 - 方法统一接收 `context.Context`，返回 `(*XxxResponse, error)`；无请求参数的方法只接收 `ctx` 和可选 `...CallOption`。
 - **类型命名与冲突前缀**：不同服务的同名类型会按实际生成结果加服务前缀以避免冲突。例如 `Direct.CancelOrder` 使用 `CancelOrderRequest`，而 `B2B.CancelOrder` / `Return.CancelOrder` 使用 `B2BCancelOrderRequest` / `ReturnCancelOrderRequest`；`B2B.CreateOrder` 使用 `CreateOrderRequest`，`Return.CreateOrder` 使用 `ReturnCreateOrderRequest`；`Basic.ListProducts` 使用 `ListProductsRequest`，`B2B.ListProducts` 使用 `B2BListProductsRequest`。请以 `service_*_gen.go` / `models_*_gen.go` 中的实际类型名为准。
-- 响应统一嵌入 `Envelope`（`T`、`Success`、`Code`、`Message`、`RequestID`、`Detail`）。多数接口的业务数据位于 `resp.Result`；少数接口（如 `Basic.ListProducts`、`B2B.ListProducts`、`B2B.GetSelfWarehouses`）的列表位于强类型 `resp.Detail` 字段。
+- 响应统一嵌入 `Envelope`（`T`、`Success`、`Code`、`Message`、`Masg`、`RequestID`、`Detail`）。多数接口的业务数据位于 `resp.Result`；少数接口（如 `Basic.ListProducts`、`B2B.ListProducts`、`B2B.GetSelfWarehouses`）的列表位于强类型 `resp.Detail` 字段；其他顶层字段（如 `B2B.GetOrderInfo` 的 `Sender`）也会生成对应字段。
+- 官网 Schema 与示例对标量类型描述不一致时，相关字段会生成 `FlexString`、`FlexInt64`、`FlexFloat64` 或 `FlexBool`（均可兼容解析字符串/数字等变体并输出规范 JSON 类型），详见 `internal/spec/catalog.json` 的 `corrections`。
 
 ## 鉴权与签名
 
@@ -311,6 +312,8 @@ fmt.Println(res.StatusCode, string(res.Body))
 - 返回的 `RawResponse` 包含 `StatusCode`、`Header`、`Body`。
 
 ## 沙箱集成测试
+
+> 说明：当前仓库未包含沙箱凭据，集成测试默认 skip。GET query 入签、multipart 上传签名、部分 Schema/示例冲突修正后的真实响应形态等假设，需配置沙箱凭据后运行下列集成测试确认；详见 `docs/yunexpress-go-implementation.md` 第 17 节。
 
 集成测试位于 `integration_test.go`（构建标签 `integration`），会访问真实沙箱接口：创建并撤销一笔测试订单、上传一张 1x1 PNG，以及调用查询/试算接口。
 

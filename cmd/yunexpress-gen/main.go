@@ -74,6 +74,9 @@ type Schema struct {
 	Default      any                `json:"default"`
 	DefaultValue any                `json:"defaultValue"`
 	Enum         []any              `json:"enum"`
+	// GoType optionally overrides the generated Go type for a scalar field
+	// (for example FlexString, FlexInt64, or FlexFloat64).
+	GoType string `json:"x-go-type"`
 }
 
 type fieldDef struct {
@@ -445,40 +448,62 @@ func (sg *serviceGen) buildResponse(a API) {
 	fields := []fieldDef{{Name: "Envelope", Embedded: true}}
 	if a.ResponseSchema != nil && a.ResponseSchema.Properties != nil {
 		props := a.ResponseSchema.Properties
-		type payloadField struct {
-			jsonName string
-			goName   string
-			suffix   string
-		}
-		payloads := []payloadField{{jsonName: "result", goName: "Result", suffix: "Result"}}
-		if _, hasResult := props["result"]; !hasResult {
-			// A few catalog endpoints return their payload in "detail" instead
-			// of "result"; generate a typed field that shadows Envelope.Detail.
-			payloads = append(payloads, payloadField{jsonName: "detail", goName: "Detail", suffix: "Detail"})
-		}
-		for _, pf := range payloads {
-			payload, ok := props[pf.jsonName]
-			if !ok || payload == nil {
-				continue
+		used := map[string]int{"Envelope": 1}
+		addPayload := func(jsonName, docName, suffix string, payload *Schema) {
+			if payload == nil {
+				return
 			}
-			ft, has := sg.payloadFieldType(base, pf.suffix, payload, a)
+			ft, has := sg.payloadFieldType(base, suffix, payload, a)
 			if !has {
-				continue
+				return
 			}
-			doc := fmt.Sprintf("%s holds the %s payload", pf.goName, pf.jsonName)
+			doc := fmt.Sprintf("%s holds the %s payload", docName, jsonName)
 			if desc := sanitizeComment(payload.Description); desc != "" {
 				doc += ": " + desc
 			}
 			doc += "."
 			fields = append(fields, fieldDef{
-				Name: pf.goName,
+				Name: docName,
 				Type: ft,
-				Tag:  jsonTag(pf.jsonName),
+				Tag:  jsonTag(jsonName),
 				Doc:  []string{doc},
 			})
+			used[docName] = 1
+		}
+		if payload, ok := props["result"]; ok {
+			addPayload("result", "Result", "Result", payload)
+		}
+		envelopeKeys := map[string]bool{
+			"t": true, "success": true, "code": true, "msg": true,
+			"message": true, "masg": true, "request_id": true, "detail": true,
+		}
+		if payload, ok := props["detail"]; ok {
+			addPayload("detail", "Detail", "Detail", payload)
+		}
+		// Preserve any remaining documented top-level response fields (for
+		// example B2B.GetOrderInfo's "sender") instead of silently dropping them.
+		keys := make([]string, 0, len(props))
+		for k := range props {
+			if k == "result" || envelopeKeys[k] {
+				continue
+			}
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			goName := uniqueGoName(key, used)
+			if envelopeKeys[key] || goName == "Envelope" {
+				continue
+			}
+			addPayload(key, goName, goName, props[key])
 		}
 	}
-	sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
+	sort.Slice(fields, func(i, j int) bool {
+		if fields[i].Embedded != fields[j].Embedded {
+			return !fields[i].Embedded
+		}
+		return fields[i].Name < fields[j].Name
+	})
 	sg.registerStruct(&structDef{
 		Name:   respName,
 		Doc:    fmt.Sprintf("%s is the response payload for %s.", respName, label),
@@ -586,6 +611,18 @@ func (sg *serviceGen) fieldType(parent, fieldName string, s *Schema, mode string
 		return "any"
 	}
 	kind := schemaKind(s)
+	if s.GoType != "" {
+		if isItem {
+			return s.GoType
+		}
+		if mode == "request" {
+			return "*" + s.GoType
+		}
+		if required && !s.Nullable {
+			return s.GoType
+		}
+		return "*" + s.GoType
+	}
 	switch kind {
 	case "string", "integer", "number", "boolean":
 		base := primitiveGo(kind)

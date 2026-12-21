@@ -57,6 +57,20 @@ func TestNewValidation(t *testing.T) {
 			t.Fatalf("fileBaseURL = %q", c.fileBaseURL)
 		}
 	})
+	t.Run("base url with query rejected", func(t *testing.T) {
+		cfg := validConfig()
+		cfg.BaseURL = "https://proxy.example.com?x=1"
+		if _, err := New(cfg); !errors.Is(err, ErrInvalidConfig) {
+			t.Fatalf("err = %v, want ErrInvalidConfig", err)
+		}
+	})
+	t.Run("file base url with fragment rejected", func(t *testing.T) {
+		cfg := validConfig()
+		cfg.FileBaseURL = "https://proxy.example.com#frag"
+		if _, err := New(cfg); !errors.Is(err, ErrInvalidConfig) {
+			t.Fatalf("err = %v, want ErrInvalidConfig", err)
+		}
+	})
 	t.Run("negative timeout", func(t *testing.T) {
 		cfg := validConfig()
 		cfg.Timeout = -time.Second

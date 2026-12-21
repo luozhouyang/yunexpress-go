@@ -358,11 +358,18 @@ type DisableIOSSResponse struct {
 type ListCountriesResponse struct {
 	Envelope
 	// Result holds the result payload: 成功响应详情信息，(异常响应时该字段为空).
-	Result []ListCountriesResultItem `json:"result,omitempty"`
+	Result *ListCountriesResult `json:"result,omitempty"`
 }
 
-// ListCountriesResultItem is the result model for Basic.ListCountries.
-type ListCountriesResultItem struct {
+// ListCountriesResult is the result model for Basic.ListCountries.
+type ListCountriesResult struct {
+	// List 国家/地区列表
+	// Required: true.
+	List []ListCountriesResultListItem `json:"list,omitempty"`
+}
+
+// ListCountriesResultListItem is a model for Basic.ListCountries.
+type ListCountriesResultListItem struct {
 	// CountryCode 国家/地区二字简码
 	CountryCode *string `json:"country_code,omitempty"`
 	// CountryCodeThree 国家/地区三字简码
@@ -371,7 +378,7 @@ type ListCountriesResultItem struct {
 	// Required: true.
 	CountryName string `json:"country_name,omitempty"`
 	// CountryNumber 国家/地区数字码
-	CountryNumber *string `json:"country_number,omitempty"`
+	CountryNumber *FlexInt64 `json:"country_number,omitempty"`
 	// InternationalCode 国际区号
 	InternationalCode *string `json:"international_code,omitempty"`
 }
@@ -459,7 +466,7 @@ type RegisterIOSSResult struct {
 	// IOSSNote IOSS备注
 	IOSSNote *string `json:"ioss_note,omitempty"`
 	// IOSSStatus IOSS状态 1通过 3待审核
-	IOSSStatus *string `json:"ioss_status,omitempty"`
+	IOSSStatus *FlexString `json:"ioss_status,omitempty"`
 }
 
 // RegisterVATRequest is the request body for Basic.RegisterVAT.

@@ -706,7 +706,7 @@ type ReForecastRequestDeclarationInfoItem struct {
 	// Quantity 申报信息数量
 	// Required: true.
 	// Constraint: 数值：1-10000
-	Quantity *int64 `json:"quantity,omitempty"`
+	Quantity *FlexInt64 `json:"quantity,omitempty"`
 	// Remark 备注，可备注配货信息
 	// Constraint: 长度：100
 	Remark *string `json:"remark,omitempty"`
@@ -719,11 +719,11 @@ type ReForecastRequestDeclarationInfoItem struct {
 	// UnitPrice 申报信息单价，使用原申报币种
 	// Required: true.
 	// Constraint: 数值：0.01-1000000.00
-	UnitPrice *float64 `json:"unit_price,omitempty"`
+	UnitPrice *FlexFloat64 `json:"unit_price,omitempty"`
 	// UnitWeight 申报信息单重
 	// Required: true.
 	// Constraint: 数值：0.001-1000000.000
-	UnitWeight *float64 `json:"unit_weight,omitempty"`
+	UnitWeight *FlexFloat64 `json:"unit_weight,omitempty"`
 }
 
 // ReForecastResponse is the response payload for Issue.ReForecast.
@@ -931,7 +931,15 @@ type SelectSolutionRequest struct {
 type SelectSolutionResponse struct {
 	Envelope
 	// Result holds the result payload: 成功响应详细信息（异常响应时该字段为空）.
-	Result map[string]any `json:"result,omitempty"`
+	Result []SelectSolutionResultItem `json:"result,omitempty"`
+}
+
+// SelectSolutionResultItem is the result model for Issue.SelectSolution.
+type SelectSolutionResultItem struct {
+	// PlanCode 方案编码
+	PlanCode *string `json:"plan_code,omitempty"`
+	// PlanName 方案名称
+	PlanName *string `json:"plan_name,omitempty"`
 }
 
 // WarehouseProcessRequest is the request body for Issue.WarehouseProcess.

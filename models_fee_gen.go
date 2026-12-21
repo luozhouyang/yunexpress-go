@@ -319,7 +319,7 @@ type ListBillDetailsResultExpenditureRecordsItem struct {
 	// CustomerOrderNumber 客户单号
 	CustomerOrderNumber *string `json:"customer_order_number,omitempty"`
 	// DeclaredValue 申报价值
-	DeclaredValue *float64 `json:"declared_value,omitempty"`
+	DeclaredValue *FlexFloat64 `json:"declared_value,omitempty"`
 	// DestinationCountry 目的国家
 	DestinationCountry *string `json:"destination_country,omitempty"`
 	// DiscountFee 优惠费

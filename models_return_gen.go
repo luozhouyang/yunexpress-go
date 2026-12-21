@@ -377,7 +377,7 @@ type OperateRequest struct {
 	OrderCodes []string `json:"order_codes,omitempty"`
 	// Type 操作类型 (1-弃件, 2-销毁, 3-延长存储)
 	// Required: true.
-	Type *int64 `json:"type,omitempty"`
+	Type *FlexInt64 `json:"type,omitempty"`
 }
 
 // OperateResponse is the response payload for Return.Operate.
