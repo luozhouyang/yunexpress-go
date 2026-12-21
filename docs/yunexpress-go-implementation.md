@@ -747,10 +747,9 @@ go test -tags=integration ./... -run Sandbox -v
 - 已覆盖测试：签名/类型（含 Flex 类型）/配置（含 URL 校验）/鉴权缓存与并发单飞（含 leader 取消不拖垮 waiter）/传输/错误映射与脱敏/token 失效重放/上传/原始 Do/全部 68 个生成方法 smoke/typed query 与 JSON 请求体回归/请求与响应示例反序列化/catalog 完整性；`go test -race ./...`、`go vet ./...`、`go vet -tags=integration ./...`、`gofmt` 通过。
 - 生成实际形态与评审稿的差异：重名类型采用服务前缀策略；请求数组字段使用 `[]T` 而非指针；未生成枚举常量（见 6.4）；`x-go-type` 兼容字段生成 `Flex*` 类型；顶层 `detail` 与 `sender` 等非 Envelope 字段生成强类型字段；`Envelope` 增加 `Masg` 字段以保留文档拼写变体；`APIError`/`AuthError` 的 `RawBody` 与 `Message` 会脱敏 token/sign/appSecret/sourceKey 等键值；token 失效重放除 HTTP 401 外也覆盖 2xx 且 `success` 非 true、`code=0200401002` 的信封。
 - **Schema 与示例冲突的修正**：已按官网示例修正 `Basic.ListCountries`、`Direct.GetLastMile`、`Issue.SelectSolution`、`Tracking.GetTrack`、`Tracking.GetAllTrack`、`B2B.GetLastMile` 等结果形态，并用 `FlexString`/`FlexInt64`/`FlexFloat64`/`FlexBool` 兼容 `Direct.GetOrderInfo.sensitive_type`、`Tracking.GetTrack.track_Info.IsSignature`、`Tracking.GetSubscribeByOrderData.query_type`、`Fee.ListBillDetails.declared_value`、`Basic.RegisterIOSS.ioss_status`、`B2B.GetOrderInfo` 的申报数量/单价/单重、`Issue.ReForecast` 的申报数量/单价/单重、`Return.Operate.type`、`Basic.ListCountries.country_number` 等类型差异；修正明细见 `internal/spec/catalog.json` 的 `corrections` 字段。`Issue.GetIssueOrderDetail` 的 responseExample 是顶层数组脏数据（两个 envelope），保留原文并以 `responseExampleIssue` 标记，解码契约以 Schema 为准。
-- **尚需沙箱凭据验证的假设**（仓库未包含 `testdata/sandbox.local.json`，集成测试按设计 skip）：
-  1. GET 请求签名中的 `uri` 包含 query string（`path?rawQuery`）；
-  2. 文件上传 multipart 的签名对原始 multipart body 字节加签；
-  3. 业务失败信封与成功码集合（`success` 缺失时的判断）在真实错误响应中的表现；
-  4. `Direct.GetLastMile` / `B2B.GetLastMile` 运单号数组、`Tracking.GetSubscribeByOrderData.waybill_numbers` 逗号分隔字符串等以示例/描述校正后的请求格式；
-  5. 上述 Schema/示例修正（尤其 `Tracking.GetTrack` 与 `Basic.ListCountries` 的实际响应形态）与真实沙箱返回一致。
-- 将沙箱凭据写入 `testdata/sandbox.local.json` 后运行 `go test -tags=integration ./... -run Sandbox -v` 即可验证上述假设；若第 1/2 项与预期不符，按 7.3/8.1 的预案在 `sign.go`/`transport.go`/`upload.go` 调整并同步测试向量。
+- **沙箱验证记录（2026-12-21，本地 `testdata/sandbox.local.json`，未入库）**：
+  1. **Token 获取通过**；`Basic.ListCountries` PASS（`Accept-Language`、响应信封、`result.list` 解码）；`Basic.ListProducts`（`country_code=US`）PASS，**确认 GET `uri` 为 `path?rawQuery` 入签**、query 编码正确、强类型 `Detail` 解码正确。
+  2. **POST 业务链路验证**：`Direct.CreatePackage` 已通过网关鉴权/签名并到达业务校验，沙箱对测试邮编（`90001`、`SW1A 1AA`、`10115`、`M5V 2T6`、`abc`、`postalcode`、`123456`）均返回 HTTP 400 `02030010 收件人邮编只能输入字母，数字和空格`（官网 requestExample 则返回 `020311004 接口异常`）；疑为沙箱校验问题。`ERROR` 信封解码已验证；集成测试遇 `02030010` 时以明确原因 skip。
+  3. **File.Upload**：文件网关鉴权与 multipart 字段名 `file` 已验证（改为 `root`/`files` 返回 `Required request part 'file' is not present`）；有效 PNG/JPEG（含动态生成 PNG）返回 HTTP 400 `0200110 未知异常`，原始 body 签名与 path-only 签名均到达同一业务错误，无法据此区分 multipart 是否入签，当前保留原始 multipart body 签名；集成测试遇 `0200110` 时以明确原因 skip。
+  4. **Fee.TrialPrice**：请求到达业务层，沙箱返回 HTTP 200 `02060015`（或 `02060012`）“未能推荐合适价格”；集成测试对 `02060004..02060016` 以无报价配置 skip，鉴权/签名/业务错误信封解码已验证。
+  5. **待后续验证项**：成功下单→查询→撤单/面单完整链路（含 `GetOrderLabel` 需设置 `YUNEXPRESS_SANDBOX_ORDER_NUMBER`）、上传成功返回 `fileId`、`Tracking.GetAllTrack/GetTrack` 等未被集成测试覆盖接口的真实响应，以及 `Direct.GetLastMile` / `Tracking.GetSubscribeByOrderData.waybill_numbers` 等校正后请求格式。运行 `go test -tags=integration ./... -run Sandbox -v` 可复现上述结果。

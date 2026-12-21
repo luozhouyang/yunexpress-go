@@ -313,7 +313,7 @@ fmt.Println(res.StatusCode, string(res.Body))
 
 ## 沙箱集成测试
 
-> 说明：当前仓库未包含沙箱凭据，集成测试默认 skip。GET query 入签、multipart 上传签名、部分 Schema/示例冲突修正后的真实响应形态等假设，需配置沙箱凭据后运行下列集成测试确认；详见 `docs/yunexpress-go-implementation.md` 第 17 节。
+> 说明：仓库不包含沙箱凭据，未配置时集成测试自动 skip。2026-12-21 已在沙箱验证 token 获取、GET 无参/带 query 签名（确认 `path?rawQuery` 入签）及响应解码；由于沙箱侧业务校验/服务异常，`TrialPrice`（无报价码 `02060004..02060016`）、`CreatePackage`（邮编校验 `02030010`）与 `UploadFile`（`0200110 未知异常`）在命中这些业务错误时以明确原因 skip，详见 `docs/yunexpress-go-implementation.md` 第 17 节。
 
 集成测试位于 `integration_test.go`（构建标签 `integration`），会访问真实沙箱接口：创建并撤销一笔测试订单、上传一张 1x1 PNG，以及调用查询/试算接口。
 
@@ -354,10 +354,10 @@ go test -tags=integration ./... -run Sandbox -v
 | --- | --- |
 | `TestSandbox_ListCountries` | 调用 `Basic.ListCountries`（`WithAcceptLanguage("zh-CN")`），校验响应与结果非空 |
 | `TestSandbox_ListProducts` | 以 `country_code=US` 调用 `Basic.ListProducts`，校验 `Detail` 非空 |
-| `TestSandbox_TrialPrice` | 以 US / 1.2 调用 `Fee.TrialPrice`，校验响应与结果非空 |
-| `TestSandbox_CreatePackage_GetOrderInfo_Cancel` | 使用唯一客户单号创建订单（产品码默认 `S1002`，可用 `YUNEXPRESS_SANDBOX_PRODUCT_CODE` 覆盖），校验 `waybill_number` 非空，查询详情并撤销；若中途失败，`t.Cleanup` 会尽力撤销已创建订单 |
+| `TestSandbox_TrialPrice` | 以 US / 1.2 调用 `Fee.TrialPrice`，校验响应与结果非空；命中沙箱无报价码 `02060004..02060016` 时以明确原因 skip |
+| `TestSandbox_CreatePackage_GetOrderInfo_Cancel` | 使用唯一客户单号创建订单（产品码默认 `S1002`，可用 `YUNEXPRESS_SANDBOX_PRODUCT_CODE` 覆盖），校验 `waybill_number` 非空，查询详情并撤销；若中途失败，`t.Cleanup` 会尽力撤销已创建订单；命中沙箱邮编校验错误 `02030010` 时以明确原因 skip |
 | `TestSandbox_GetOrderLabel` | 仅当设置 `YUNEXPRESS_SANDBOX_ORDER_NUMBER` 时调用 `Direct.GetOrderLabel`，否则 `t.Skip` |
-| `TestSandbox_UploadFile` | 上传内嵌的 1x1 PNG（`sdk-test.png`，`image/png`），校验返回的 `fileId` 非空 |
+| `TestSandbox_UploadFile` | 上传内嵌的 1x1 PNG（`sdk-test.png`，`image/png`），校验返回的 `fileId` 非空；命中沙箱文件服务错误 `0200110` 时以明确原因 skip |
 
 - `YUNEXPRESS_SANDBOX_SKIP`：逗号分隔的子串列表；测试名包含任一子串（不区分大小写）时 `t.Skip`。例如跳过文件上传与面单：`YUNEXPRESS_SANDBOX_SKIP=UploadFile,GetOrderLabel`。
 - 预期权限：沙箱应用需要具备所调用接口的权限（基础数据查询、运费试算、单票寄件/查询/撤单、文件上传；面单需提供已有订单号）。若返回 `0200403101`（接口权限限制），请在开放平台沙箱应用下申请对应接口权限，或使用 `YUNEXPRESS_SANDBOX_SKIP` 跳过无权限用例。
