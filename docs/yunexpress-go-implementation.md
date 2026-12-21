@@ -338,11 +338,11 @@ type CreatePackageResponse struct {
 ### 6.4 类型与命名约定
 
 - 基础类型映射：`string→string`，`integer→int64`，`number→float64`，`boolean→bool`；未声明类型或 object 无 properties → `any`（空数组项按 `any`）；`nullable` 或非 required → 指针。
-- 请求字段：**一律使用指针 + `omitempty`**，避免“零值是否发送”的二义性（部分接口空字符串有“自动生成”语义，必须显式传 `Ptr("")` 才会发送）。数值/布尔同理，`nil` 时序列化省略。
+- 请求字段：标量/对象字段使用指针 + `omitempty`，避免“零值是否发送”的二义性（部分接口空字符串有“自动生成”语义，必须显式传 `Ptr("")` 才会发送）。数值/布尔同理，`nil` 时序列化省略；数组字段使用 `[]T`（nil 省略）；无约束对象/`any` 直接使用 `any`。
 - 响应字段：依据 Schema 是否 required/nullable 决定是否指针；未声明 required 的一律指针，保证缺失/null 不 panic。
-- 嵌套类型命名：`{Method}Request`、`{Method}Request{FieldPath}`、`{Method}Result`、`{Method}Result{FieldPath}`；字段路径按 CamelCase 拼接（如 `CreatePackageRequestReceiver`、`CreatePackageRequestPackagesItem`、`GetTrackResultTrackInfoTrackEventsItem`）。不做跨接口类型合并，避免错误耦合。
+- 嵌套类型命名：`{Method}Request`、`{Method}Request{FieldPath}`、`{Method}Result`、`{Method}Result{FieldPath}`；字段路径按 CamelCase 拼接（如 `CreatePackageRequestReceiver`、`CreatePackageRequestPackagesItem`、`GetTrackResultTrackInfoTrackEventsItem`）。不做跨接口类型合并，避免错误耦合。**跨服务方法重名处理**：为避免同一包内类型名冲突，若某方法名在多个服务中出现，按 catalog 服务顺序保留第一个无前缀名称，其余加服务前缀（实际生成结果：`CancelOrderRequest` / `B2BCancelOrderRequest` / `ReturnCancelOrderRequest`，`TrialPriceRequest` / `B2BTrialPriceRequest`，`ListProductsRequest` / `BasicListProductsResponse` / `B2BListProductsRequest` 等）；`File.Upload` 的请求类型为手写 `UploadRequest`。
 - Go 名称处理：snake_case 转大驼峰；常见缩写大写（`ID`、`URL`、`IOSS`、`VAT`、`CPSC`、`B2B`、`POD`、`SKU`、`HS`、`EORI`）；前导/尾随空格先 TrimSpace；若转换后字段重名，追加语义后缀并保持 JSON tag 原样；非法标识符加 `Field` 前缀。
-- 枚举：字段保留 string/int64 类型，另外生成无类型常量（命名 `{Struct}{Field}{EnumValue}`，对合法标识符的值）便于补全；非字符串枚举同样生成对应数值常量。
+- 枚举：字段保留 string/int64 基础类型，枚举约束与备注写入字段注释；v1 不生成枚举常量（降低生成器复杂度与命名冲突风险，后续可按需补充）。
 - 每个生成字段的 doc comment 保留官网中文描述、约束/枚举备注与文档 ID；每个方法注释包含 API 名称、说明、方法+路径、文档链接。
 
 ---
@@ -738,3 +738,17 @@ go test -tags=integration ./... -run Sandbox -v
 - [ ] 其他希望调整的范围/命名/超时/重试策略
 
 评审通过后，按 M1 → M5 顺序实施；M1 结束后可先用你的沙箱凭据验证鉴权、GET/POST 签名和错误信封，再继续全量生成。
+---
+
+## 17. 实现落地记录（2026-12-21）
+
+- 已实现核心层：`config.go`、`sign.go`、`auth.go`、`transport.go`、`errors.go`、`types.go`、`upload.go`、`client.go`、`doc.go`；无第三方依赖（`go.mod` 无 require）。
+- 已提交规范化快照 `internal/spec/catalog.json`（68 个接口、268 个生成模型结构体），生成器 `cmd/yunexpress-gen` 可从快照确定性重建 8 组服务、模型与 `docs/API_CATALOG.md`；`go generate ./...` 已配置。
+- 已覆盖测试：签名/类型/配置/鉴权缓存与并发单飞/传输/错误映射/token 失效重放/上传/全部 68 个生成方法 smoke/typed query 与 JSON 请求体回归/catalog 完整性；`go test -race ./...`、`go vet ./...`、`gofmt` 通过。
+- 生成实际形态与评审稿的差异：重名类型采用服务前缀策略；请求数组字段使用 `[]T` 而非指针；未生成枚举常量（见 6.4）。
+- **尚需沙箱凭据验证的假设**（仓库未包含 `testdata/sandbox.local.json`，集成测试按设计 skip）：
+  1. GET 请求签名中的 `uri` 包含 query string（`path?rawQuery`）；
+  2. 文件上传 multipart 的签名对原始 multipart body 字节加签；
+  3. 业务失败信封与成功码集合（`success` 缺失时的判断）在真实错误响应中的表现；
+  4. `waybill_numbers` 逗号分隔字符串的实际传递格式。
+- 将沙箱凭据写入 `testdata/sandbox.local.json` 后运行 `go test -tags=integration ./... -run Sandbox -v` 即可验证上述假设；若第 1/2 项与预期不符，按 7.3/8.1 的预案在 `sign.go`/`transport.go`/`upload.go` 调整并同步测试向量。

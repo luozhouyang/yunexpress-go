@@ -1,0 +1,7 @@
+{
+  "environment": "sandbox",
+  "appId": "your sandbox app id",
+  "appSecret": "your sandbox app secret",
+  "sourceKey": "your source key",
+  "acceptLanguage": "zh-CN"
+}
